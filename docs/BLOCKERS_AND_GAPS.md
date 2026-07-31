@@ -24,6 +24,29 @@ Atualizado em: 31/07/2026 (fase de implementação do piloto)
 - ativos visuais do timbre isolados (logo, imagens) — não fornecidos; a única
   fonte visual autorizada são os 5 DOCX ausentes.
 
+## INCIDENTE REGISTRADO — documentos reais na branch `main` (31/07/2026)
+
+O check de CI do PR #1 detectou **10 PDFs reais de clientes commitados na
+`main`** após a criação desta branch, nas pastas `NULLUS - Nulidades/` e
+`Rex - Recursos/` (materiais de módulos **fora do escopo** deste piloto).
+
+Conduta adotada (conforme §23 do Prompt Mestre):
+- os arquivos **não** foram copiados, processados nem reescritos;
+- o histórico do Git **não** foi alterado;
+- o scanner de segredos **não** foi enfraquecido — a falha do CI é o
+  comportamento correto.
+
+Decisões que cabem a Guilherme:
+1. mover esses PDFs para a área restrita do Drive
+   (`FABLE_EIXO/00_REFERENCIAS_E_MODELOS/` ou pasta própria) e removê-los da
+   árvore do repositório (`git rm`);
+2. decidir sobre a limpeza segura do **histórico** (os arquivos permanecem
+   recuperáveis em commits antigos mesmo após `git rm`) — exige backup
+   prévio e autorização expressa; repositório privado reduz exposição, mas
+   não torna documento real seguro para versionamento;
+3. até lá, o check de CI continuará vermelho na `main` — é um lembrete
+   proposital, não um defeito.
+
 ## Divergências registradas (nenhuma escolha silenciosa)
 
 - `.gitignore` do pacote listado no manifesto mas ausente do upload —
