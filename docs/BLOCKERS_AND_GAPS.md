@@ -42,13 +42,14 @@ Andamento:
    histórico do Git** até a decisão do item 2; antes de qualquer limpeza de
    histórico, confirmar que as cópias estão guardadas no Drive dedicado.
 2. ◻ Pendente — decisão de Guilherme sobre a limpeza segura do **histórico**
-   (exige backup prévio e autorização expressa; repositório privado reduz
-   exposição, mas não torna documento real seguro para versionamento).
-3. ◻ Pendente — avaliar os arquivos `.txt` remanescentes das pastas
-   `NULLUS - Nulidades/` e `Rex - Recursos/` (prompts/memórias dos módulos
-   fora do escopo): foram **mantidos** porque a autorização cobria apenas os
-   PDFs, mas podem conter fatos de casos reais. Se contiverem, o destino
-   correto também é o Drive.
+   (PDFs e .txt permanecem recuperáveis em commits antigos). Guilherme
+   confirmou em 31/07/2026 que existe cópia integral do repositório no
+   Drive, o que satisfaz o pré-requisito de backup; falta apenas a
+   autorização expressa para reescrever o histórico, se desejada.
+3. ✔ **31/07/2026 — `.txt` dos módulos fora do escopo removidos da árvore**
+   (`NULLUS - Nulidades/Prompt.txt`, `Rex - Recursos/Memoria.txt`,
+   `Rex - Recursos/PROMPT.txt`), autorizado por Guilherme com backup no
+   Drive confirmado.
 4. O `.gitignore` passou a bloquear PDFs/DOCX nessas pastas para evitar
    reenvio acidental.
 
