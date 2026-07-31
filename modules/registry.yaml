@@ -1,0 +1,30 @@
+# Registry de módulos especialistas do Fable.
+# Somente módulos com enabled: true podem ser carregados; os demais retornam
+# NOT_IMPLEMENTED (nenhuma funcionalidade jurídica não validada é executada).
+registry_version: "1.0.0"
+modules:
+  MANIS:
+    name: "Manifestação à Oposição (INPI)"
+    enabled: true
+    module_file: modules/manis/module.yaml
+    specialist_prompt: prompts/MANIS_SPECIALIST_PROMPT.md
+  OPUS:
+    name: "Oposições marcárias perante o INPI"
+    enabled: false
+    status: NOT_IMPLEMENTED
+  CUMP:
+    name: "Cumprimentos de exigência"
+    enabled: false
+    status: NOT_IMPLEMENTED
+  NULLUS:
+    name: "Processos Administrativos de Nulidade — PAN"
+    enabled: false
+    status: NOT_IMPLEMENTED
+  NOTFY:
+    name: "Notificações e contranotificações extrajudiciais"
+    enabled: false
+    status: NOT_IMPLEMENTED
+  REX:
+    name: "Recursos contra indeferimento no INPI"
+    enabled: false
+    status: NOT_IMPLEMENTED

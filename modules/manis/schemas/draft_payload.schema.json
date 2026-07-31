@@ -1,0 +1,321 @@
+{
+  "$defs": {
+    "Citation": {
+      "additionalProperties": false,
+      "properties": {
+        "citation_id": {
+          "title": "Citation Id",
+          "type": "string"
+        },
+        "catalog_ref": {
+          "title": "Catalog Ref",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/CitationStatus"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "footnote": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Footnote"
+        }
+      },
+      "required": [
+        "citation_id",
+        "catalog_ref",
+        "status",
+        "text"
+      ],
+      "title": "Citation",
+      "type": "object"
+    },
+    "CitationStatus": {
+      "enum": [
+        "VERIFICADA",
+        "PENDENTE",
+        "BLOQUEADA"
+      ],
+      "title": "CitationStatus",
+      "type": "string"
+    },
+    "DraftImage": {
+      "additionalProperties": false,
+      "properties": {
+        "evidence_id": {
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "caption": {
+          "title": "Caption",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "caption"
+      ],
+      "title": "DraftImage",
+      "type": "object"
+    },
+    "DraftParagraph": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "citation_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Citation Ids",
+          "type": "array"
+        },
+        "bold_runs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Bold Runs",
+          "type": "array"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "DraftParagraph",
+      "type": "object"
+    },
+    "DraftSection": {
+      "additionalProperties": false,
+      "properties": {
+        "heading": {
+          "title": "Heading",
+          "type": "string"
+        },
+        "level": {
+          "default": 1,
+          "maximum": 3,
+          "minimum": 1,
+          "title": "Level",
+          "type": "integer"
+        },
+        "paragraphs": {
+          "items": {
+            "$ref": "#/$defs/DraftParagraph"
+          },
+          "title": "Paragraphs",
+          "type": "array"
+        },
+        "tables": {
+          "items": {
+            "$ref": "#/$defs/DraftTable"
+          },
+          "title": "Tables",
+          "type": "array"
+        },
+        "images": {
+          "items": {
+            "$ref": "#/$defs/DraftImage"
+          },
+          "title": "Images",
+          "type": "array"
+        }
+      },
+      "required": [
+        "heading"
+      ],
+      "title": "DraftSection",
+      "type": "object"
+    },
+    "DraftTable": {
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Title"
+        },
+        "header": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Header",
+          "type": "array"
+        },
+        "rows": {
+          "items": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "title": "Rows",
+          "type": "array"
+        }
+      },
+      "required": [
+        "header",
+        "rows"
+      ],
+      "title": "DraftTable",
+      "type": "object"
+    },
+    "HeaderTableEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label",
+        "value"
+      ],
+      "title": "HeaderTableEntry",
+      "type": "object"
+    },
+    "PieceType": {
+      "enum": [
+        "MANIS",
+        "OPUS",
+        "CUMP",
+        "NULLUS",
+        "NOTFY",
+        "REX"
+      ],
+      "title": "PieceType",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "case_id": {
+      "title": "Case Id",
+      "type": "string"
+    },
+    "piece_type": {
+      "$ref": "#/$defs/PieceType",
+      "default": "MANIS"
+    },
+    "addressing": {
+      "title": "Addressing",
+      "type": "string"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Title"
+    },
+    "header_table": {
+      "items": {
+        "$ref": "#/$defs/HeaderTableEntry"
+      },
+      "title": "Header Table",
+      "type": "array"
+    },
+    "qualification_paragraph": {
+      "title": "Qualification Paragraph",
+      "type": "string"
+    },
+    "sections": {
+      "items": {
+        "$ref": "#/$defs/DraftSection"
+      },
+      "title": "Sections",
+      "type": "array"
+    },
+    "requests_section": {
+      "$ref": "#/$defs/DraftSection"
+    },
+    "citations": {
+      "items": {
+        "$ref": "#/$defs/Citation"
+      },
+      "title": "Citations",
+      "type": "array"
+    },
+    "signature_city": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Signature City"
+    },
+    "signature_date_text": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Signature Date Text"
+    },
+    "open_pendencies": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Open Pendencies",
+      "type": "array"
+    }
+  },
+  "required": [
+    "case_id",
+    "addressing",
+    "qualification_paragraph",
+    "sections",
+    "requests_section"
+  ],
+  "title": "DraftPayload",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

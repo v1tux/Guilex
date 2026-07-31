@@ -1,0 +1,60 @@
+# Bloqueios e lacunas — o que depende de Guilherme
+
+Atualizado em: 31/07/2026 (fase de implementação do piloto)
+
+## Bloqueios ativos
+
+| # | Código | Descrição | Como desbloquear |
+|---|---|---|---|
+| 1 | `BLOCKED_MISSING_APPROVED_DOCX` | Os 5 DOCX aprovados não estão no repositório (apenas hashes de referência). Sem eles não há auditoria de layout, perfil tipográfico medido nem template canônico do timbre. | Guilherme coloca os 5 DOCX em `FABLE_EIXO/00_REFERENCIAS_E_MODELOS/` no Drive dedicado (nunca no Git) e roda `scripts/audit_approved_docx.py` em ambiente autorizado. |
+| 2 | `BLOCKED_MISSING_OR_INVALID_LETTERHEAD` | Timbre canônico não pode ser extraído nem validado (consequência do item 1). Toda peça sai como **rascunho técnico**, nunca como final. | Após item 1: gerar template, comparar renderizações e registrar aprovação em `templates/manis/letterhead_status.json`. |
+| 3 | `PENDING_CONFIRMATION_BY_GUILHERME` (dados oficiais) | `config/dados_oficiais_escritorio.json` tem valores candidatos (nome, OAB/PR 102.296, OAB/SC 61.362-A, Florianópolis, e-mail). Endereço, telefone e site estão `null`. | Guilherme confere e a confirmação é registrada (`confirmed_by`, `confirmed_at`), mudando `validation_status` para `CONFIRMED_BY_GUILHERME`. |
+| 4 | `BLOCKED_CLOUD_RUNTIME` (implantação) | O runtime cloud persistente ainda não foi implantado. Código pronto; falta escolher/aprovar o provedor gratuito e configurar segredos. | Guilherme escolhe entre as opções de `docs/CLOUD_RUNTIME_FEASIBILITY.md` e autoriza a implantação. |
+| 5 | `BLOCKED_SUPABASE_PROJECT` | Projeto Supabase separado do Axis ainda não existe (migrations prontas em `supabase/migrations/`). | Criar projeto Supabase Free novo, aplicar migrations, configurar chaves no gerenciador de segredos do provedor. |
+| 6 | `BLOCKED_DRIVE_DEDICATED` | Drive dedicado sem credencial OAuth/conta de serviço configurada. Adapter implementado com mock local para testes. | Criar credencial com escopo mínimo (`drive.file`), restrita à pasta `FABLE_EIXO/`, registrar ID da pasta raiz no gerenciador de segredos. |
+| 7 | `BLOCKED_APOL_INTERACTIVE_AUTH` | `APOL_CLOUD_BROWSER` permanece desativado: não existe infraestrutura aprovada com canal seguro de intervenção humana para login/CAPTCHA/2FA. | Decisão futura de Guilherme, com os 8 requisitos da seção 9.2 do Prompt Mestre comprovados. Não é meta desta fase. |
+| 8 | `PENDING_REMOTE_MCP_CONNECTOR` | Conector personalizado no Claude Web só pode ser configurado após implantação HTTPS (itens 4–6). | Após implantação: adicionar URL em Settings > Connectors e testar com caso fictício. |
+| 9 | Citações em quarentena | 11 referências doutrinárias/jurisprudenciais pendentes (ver `docs/LEGAL_REFERENCE_CATALOG.md`); a transcrição de Denis Borges Barbosa segue expressamente bloqueada. | Validação em fonte primária + aprovação de Guilherme, item a item, quando forem necessárias a um caso concreto. |
+| 10 | Revalidação temporal das fontes oficiais | As 4 fontes oficiais foram conferidas em 31/07/2026 (fotografia). | Revalidar antes da primeira peça real; registrar versão/data no caso. |
+
+## Lacunas de dados (não bloqueiam o desenvolvimento)
+
+- `office.street_address`, `office.phone`, `office.website` — `null` na
+  configuração candidata, com motivo registrado (não fornecidos);
+- ativos visuais do timbre isolados (logo, imagens) — não fornecidos; a única
+  fonte visual autorizada são os 5 DOCX ausentes.
+
+## INCIDENTE REGISTRADO — documentos reais na branch `main` (31/07/2026)
+
+O check de CI do PR #1 detectou **10 PDFs reais de clientes commitados na
+`main`** após a criação desta branch, nas pastas `NULLUS - Nulidades/` e
+`Rex - Recursos/` (materiais de módulos **fora do escopo** deste piloto).
+
+Conduta adotada (conforme §23 do Prompt Mestre):
+- os arquivos **não** foram copiados, processados nem reescritos;
+- o histórico do Git **não** foi alterado;
+- o scanner de segredos **não** foi enfraquecido — a falha do CI é o
+  comportamento correto.
+
+Decisões que cabem a Guilherme:
+1. mover esses PDFs para a área restrita do Drive
+   (`FABLE_EIXO/00_REFERENCIAS_E_MODELOS/` ou pasta própria) e removê-los da
+   árvore do repositório (`git rm`);
+2. decidir sobre a limpeza segura do **histórico** (os arquivos permanecem
+   recuperáveis em commits antigos mesmo após `git rm`) — exige backup
+   prévio e autorização expressa; repositório privado reduz exposição, mas
+   não torna documento real seguro para versionamento;
+3. até lá, o check de CI continuará vermelho na `main` — é um lembrete
+   proposital, não um defeito.
+
+## Divergências registradas (nenhuma escolha silenciosa)
+
+- `.gitignore` do pacote listado no manifesto mas ausente do upload —
+  recriado na raiz; registrado em `docs/INPUT_INVENTORY.md`.
+
+## O que NÃO está bloqueado
+
+Desenvolvimento e testes com fixtures fictícias; máquina de estados; APOL
+assistido (lógica e validação); evidências e dossiê; matriz de teses;
+prompts; geração de DOCX/PDF como rascunho técnico; servidor Remote MCP
+(local/teste); migrations e RLS (código); e2e fictício.

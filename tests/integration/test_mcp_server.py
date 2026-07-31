@@ -1,0 +1,121 @@
+"""Testes do Remote MCP: recusa não autenticada (401), rate limit,
+ferramentas registradas e FEATURE_DISABLED do navegador cloud."""
+
+import json
+from contextlib import asynccontextmanager
+
+import httpx
+import pytest
+
+from fable_eixo.remote_mcp.server import create_app
+from fable_eixo.remote_mcp.tools import TOOL_ANNOTATIONS, FableTools
+from tests.conftest import FICT_TOKEN
+
+
+@pytest.fixture()
+def app(service, authenticator):
+    return create_app(FableTools(service), authenticator,
+                      allowed_hosts=["testserver"])
+
+
+@asynccontextmanager
+async def running_client(app):
+    """Cliente ASGI com lifespan do app MCP inicializado (o gerenciador de
+    sessões streamable HTTP exige startup)."""
+    inner = app.app  # Starlette por baixo do middleware de auth
+    async with inner.router.lifespan_context(inner):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(
+                transport=transport, base_url="http://testserver") as client:
+            yield client
+
+
+MCP_HEADERS = {
+    "Content-Type": "application/json",
+    "Accept": "application/json, text/event-stream",
+}
+
+
+def _rpc(method: str, params: dict | None = None, id_: int = 1) -> dict:
+    return {"jsonrpc": "2.0", "id": id_, "method": method,
+            "params": params or {}}
+
+
+AUTH = {"Authorization": f"Bearer {FICT_TOKEN}"}
+
+INIT_PARAMS = {
+    "protocolVersion": "2025-06-18",
+    "capabilities": {},
+    "clientInfo": {"name": "teste", "version": "0"},
+}
+
+
+@pytest.mark.anyio
+async def test_requisicao_nao_autenticada_rejeitada(app):
+    async with running_client(app) as client:
+        resp = await client.post("/mcp", json=_rpc("tools/list"),
+                                 headers=MCP_HEADERS)
+    assert resp.status_code == 401
+    assert resp.json()["error"] == "UNAUTHORIZED"
+
+
+@pytest.mark.anyio
+async def test_token_invalido_rejeitado(app):
+    async with running_client(app) as client:
+        resp = await client.post(
+            "/mcp", json=_rpc("tools/list"),
+            headers={**MCP_HEADERS,
+                     "Authorization": "Bearer token-invalido-xxxxxxxxxxxx"})
+    assert resp.status_code == 401
+
+
+@pytest.mark.anyio
+async def test_tools_list_autenticado(app):
+    async with running_client(app) as client:
+        init = await client.post(
+            "/mcp", json=_rpc("initialize", INIT_PARAMS),
+            headers={**MCP_HEADERS, **AUTH})
+        assert init.status_code == 200
+        resp = await client.post(
+            "/mcp", json=_rpc("tools/list", id_=2),
+            headers={**MCP_HEADERS, **AUTH})
+    assert resp.status_code == 200
+    body = resp.json()
+    names = {t["name"] for t in body["result"]["tools"]}
+    assert names == set(TOOL_ANNOTATIONS.keys())
+    # anotações leitura/escrita declaradas
+    by_name = {t["name"]: t for t in body["result"]["tools"]}
+    assert by_name["job_get_status"]["annotations"]["readOnlyHint"] is True
+    assert by_name["document_build"]["annotations"]["readOnlyHint"] is False
+
+
+@pytest.mark.anyio
+async def test_apol_cloud_browser_start_feature_disabled(app):
+    async with running_client(app) as client:
+        await client.post(
+            "/mcp", json=_rpc("initialize", INIT_PARAMS),
+            headers={**MCP_HEADERS, **AUTH})
+        resp = await client.post(
+            "/mcp",
+            json=_rpc("tools/call", {
+                "name": "apol_cloud_browser_start",
+                "arguments": {"case_id": "CASE-inexistente"}}, id_=3),
+            headers={**MCP_HEADERS, **AUTH})
+    assert resp.status_code == 200
+    content = resp.json()["result"]["content"]
+    payload = json.loads(content[0]["text"])
+    assert payload["ok"] is False
+    assert payload["error"]["code"] == "FEATURE_DISABLED"
+
+
+def test_ferramentas_de_leitura_e_escrita_declaradas():
+    read_only = {n for n, a in TOOL_ANNOTATIONS.items()
+                 if a.get("readOnlyHint")}
+    assert "fable_validate_intake" in read_only
+    assert "case_get_artifacts" in read_only
+    assert "case_record_human_decision" not in read_only
+
+
+@pytest.fixture()
+def anyio_backend():
+    return "asyncio"
