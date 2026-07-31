@@ -13,6 +13,14 @@ cookies*
 *.sqlite-session
 
 # === Dados reais de clientes — NUNCA versionar ===
+# Módulos fora do escopo do piloto (materiais reais vivem no Drive dedicado)
+NULLUS*/**/*.pdf
+NULLUS*/**/*.docx
+Rex*/**/*.pdf
+Rex*/**/*.docx
+OPUS*/**
+CUMP*/**
+Notfy*/**
 inputs/approved_documents/*.docx
 inputs/approved_documents/*.pdf
 FABLE_MANIS_CLOUD_V2/inputs/approved_documents/*.docx
