@@ -1,0 +1,43 @@
+# Catálogo jurídico máquina-legível. Espelha docs/LEGAL_REFERENCE_CATALOG.md.
+# Somente status VERIFICADA pode ser citado em peça (validador bloqueia o resto).
+catalog_version: "1.0.0"
+verified_snapshot_date: "2026-07-31"
+revalidate_before_first_real_document: true
+
+entries:
+  LEG-001:
+    title: "Lei nº 9.279/1996 (LPI), art. 158, § 1º"
+    url: "https://www.planalto.gov.br/ccivil_03/leis/l9279.htm"
+    type: LEGISLACAO
+    status: VERIFICADA
+    checked_at: "2026-07-31"
+  LEG-002:
+    title: "Manual de Marcas do INPI — versão vigente (atualização 23/06/2026)"
+    url: "https://manualdemarcas.inpi.gov.br/projects/manual/wiki/Manual_de_Marcas"
+    type: MANUAL_INPI
+    status: VERIFICADA
+    checked_at: "2026-07-31"
+  LEG-003:
+    title: "Manual de Marcas — item 5.11 (disponibilidade do sinal)"
+    url: "https://manualdemarcas.inpi.gov.br/projects/manual/wiki/5%C2%B711_An%C3%A1lise_do_requisito_da_disponibilidade_do_sinal_marc%C3%A1rio"
+    type: MANUAL_INPI
+    status: VERIFICADA
+    checked_at: "2026-07-31"
+  LEG-004:
+    title: "Serviço Manifestação — código 339 (gov.br)"
+    url: "https://www.gov.br/pt-br/servicos/solicitar-o-registro-de-marca-de-produto-ou-servico"
+    type: INPI_OFICIAL
+    status: VERIFICADA
+    checked_at: "2026-07-31"
+
+  PEND-001: {title: "João da Gama Cerqueira — impressão de conjunto; especialidade", type: DOUTRINA, status: PENDENTE}
+  PEND-002: {title: "Michele Copetti — anterioridade/afinidade", type: DOUTRINA, status: PENDENTE}
+  PEND-003: {title: "Denis Borges Barbosa — requisitos de registrabilidade", type: DOUTRINA, status: BLOQUEADA, note: "transcrição legada bloqueada por corrupção aparente"}
+  PEND-004: {title: "Lélio Denicoli Schmidt — teoria da distância", type: DOUTRINA, status: PENDENTE}
+  PEND-005: {title: "Carlos Olavo — teoria da distância", type: DOUTRINA, status: PENDENTE}
+  PEND-006: {title: "Parecer Normativo INPI/PROC/DIRAD nº 20/2008", type: PARECER, status: PENDENTE}
+  PEND-007: {title: "REsp 1.338.834 (INSALATA)", type: JURISPRUDENCIA, status: PENDENTE}
+  PEND-008: {title: "AG 61.688 TRF-2 (DELTA)", type: JURISPRUDENCIA, status: PENDENTE}
+  PEND-009: {title: "REsp 1.339.817 e REsp 1.819.060 (ROSE & BLEU)", type: JURISPRUDENCIA, status: PENDENTE}
+  PEND-010: {title: "AC 2018.51.01.050841-9 TRF-2 (ATACAREJO)", type: JURISPRUDENCIA, status: PENDENTE}
+  PEND-011: {title: "REsp 1.166.498/RJ (marca fraca)", type: JURISPRUDENCIA, status: PENDENTE}
