@@ -1,0 +1,41 @@
+{
+  "package": "FABLE_MANIS_CLOUD_V2",
+  "version": "2.0.0-cloud",
+  "prepared_at": "2026-07-31",
+  "language": "pt-BR",
+  "target_environment": "Claude Code Web",
+  "runtime_integration": "Remote MCP over authenticated HTTPS",
+  "active_module": "MANIS",
+  "content_file_count": 16,
+  "total_file_count_with_manifest_and_checksums": 18,
+  "contains_real_client_documents": false,
+  "requires_private_repository": true,
+  "apol_phase_1": "APOL_ASSISTED_UPLOAD",
+  "files": [
+    ".gitignore",
+    "00_LEIA-ME_PRIMEIRO.md",
+    "01_PROMPT_MESTRE_FABLE_MANIS_CLOUD.md",
+    "02_RELATORIO_DE_VALIDACAO_DO_PACOTE.md",
+    "03_DECISAO_ARQUITETURAL_CLOUD.md",
+    "04_CHECKLIST_LANCAMENTO_CLAUDE_CODE_WEB.md",
+    "PACOTE_STATUS.json",
+    "REFERENCIAS_TECNICAS_CLOUD.md",
+    "inputs/approved_documents/README_MODELOS_REAIS.md",
+    "inputs/legal_references/CITACOES_PENDENTES_DE_VALIDACAO.md",
+    "inputs/legal_references/FONTES_OFICIAIS_VALIDADAS.md",
+    "inputs/manis_project/CONTEXTO_E_CORRECOES_MANIS.md",
+    "inputs/manis_project/MEMORIA_OPERACIONAL_MANIS.md",
+    "inputs/manis_project/PROMPT_MANIS_REVISADO.md",
+    "inputs/visual_assets/README_TIMBRE.md",
+    "inputs/visual_assets/dados_oficiais_escritorio.json"
+  ],
+  "validation": {
+    "cloud_prompt_review": "PASS",
+    "json_syntax": "PASS",
+    "legacy_local_runtime_requirements_removed": "PASS",
+    "prohibited_technical_operator_names": "PASS",
+    "real_docx_removed_from_cloud_package": true,
+    "official_claude_web_and_remote_mcp_capabilities_checked_at": "2026-07-31",
+    "historical_legal_citations_quarantined": true
+  }
+}
