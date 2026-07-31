@@ -36,16 +36,21 @@ Conduta adotada (conforme §23 do Prompt Mestre):
 - o scanner de segredos **não** foi enfraquecido — a falha do CI é o
   comportamento correto.
 
-Decisões que cabem a Guilherme:
-1. mover esses PDFs para a área restrita do Drive
-   (`FABLE_EIXO/00_REFERENCIAS_E_MODELOS/` ou pasta própria) e removê-los da
-   árvore do repositório (`git rm`);
-2. decidir sobre a limpeza segura do **histórico** (os arquivos permanecem
-   recuperáveis em commits antigos mesmo após `git rm`) — exige backup
-   prévio e autorização expressa; repositório privado reduz exposição, mas
-   não torna documento real seguro para versionamento;
-3. até lá, o check de CI continuará vermelho na `main` — é um lembrete
-   proposital, não um defeito.
+Andamento:
+1. ✔ **31/07/2026 — PDFs removidos da árvore do repositório** (`git rm`,
+   autorizado por Guilherme). Os 10 PDFs permanecem **recuperáveis no
+   histórico do Git** até a decisão do item 2; antes de qualquer limpeza de
+   histórico, confirmar que as cópias estão guardadas no Drive dedicado.
+2. ◻ Pendente — decisão de Guilherme sobre a limpeza segura do **histórico**
+   (exige backup prévio e autorização expressa; repositório privado reduz
+   exposição, mas não torna documento real seguro para versionamento).
+3. ◻ Pendente — avaliar os arquivos `.txt` remanescentes das pastas
+   `NULLUS - Nulidades/` e `Rex - Recursos/` (prompts/memórias dos módulos
+   fora do escopo): foram **mantidos** porque a autorização cobria apenas os
+   PDFs, mas podem conter fatos de casos reais. Se contiverem, o destino
+   correto também é o Drive.
+4. O `.gitignore` passou a bloquear PDFs/DOCX nessas pastas para evitar
+   reenvio acidental.
 
 ## Divergências registradas (nenhuma escolha silenciosa)
 
