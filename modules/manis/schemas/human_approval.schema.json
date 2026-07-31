@@ -1,0 +1,78 @@
+{
+  "$defs": {
+    "ApprovalDecision": {
+      "enum": [
+        "APROVADO",
+        "CORRECOES_SOLICITADAS",
+        "REJEITADO"
+      ],
+      "title": "ApprovalDecision",
+      "type": "string"
+    },
+    "Role": {
+      "enum": [
+        "LEGAL_OWNER",
+        "SYSTEM_ADMIN"
+      ],
+      "title": "Role",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "approval_id": {
+      "title": "Approval Id",
+      "type": "string"
+    },
+    "case_id": {
+      "title": "Case Id",
+      "type": "string"
+    },
+    "user_email": {
+      "title": "User Email",
+      "type": "string"
+    },
+    "user_role": {
+      "$ref": "#/$defs/Role"
+    },
+    "decision": {
+      "$ref": "#/$defs/ApprovalDecision"
+    },
+    "artifact_version": {
+      "title": "Artifact Version",
+      "type": "integer"
+    },
+    "notes": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Notes"
+    },
+    "decided_at": {
+      "title": "Decided At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "approval_id",
+    "case_id",
+    "user_email",
+    "user_role",
+    "decision",
+    "artifact_version"
+  ],
+  "title": "HumanApproval",
+  "type": "object",
+  "$schema": "https://json-schema.org/draft/2020-12/schema"
+}

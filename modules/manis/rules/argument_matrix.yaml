@@ -1,0 +1,149 @@
+# Matriz de teses do MANIS: tese -> gatilhos -> requisitos probatórios
+# mínimos -> riscos -> aprovação necessária.
+# Fonte: PROMPT_MANIS_REVISADO.md (Seções 4-6) e CONTEXTO_E_CORRECOES_MANIS.md.
+# Regra transversal: nenhuma tese entra na peça sem requisitos atendidos;
+# a síntese da oposição contém apenas alegações realmente presentes na
+# petição adversa, com referência à página/trecho-fonte.
+matrix_version: "1.0.0"
+
+core_always:
+  - id: relato_fiel_oposicao
+    section: "1. BREVE RELATO DA OPOSIÇÃO APRESENTADA"
+    evidence_requirements:
+      - peticao_oposicao_legivel
+    notes: >
+      Bloqueia a redação final se a petição de oposição estiver ausente ou
+      ilegível. Proibido presumir alegações de reprodução, confusão,
+      afinidade, concorrência desleal, má-fé, notoriedade ou uso anterior.
+  - id: direito_ao_uso
+    section: "DO DIREITO AO USO DA MARCA"
+    evidence_requirements:
+      - dados_oficiais_processo
+    notes: >
+      Apresentação deve coincidir com o dado oficial. Marca nominativa:
+      nunca mencionar logotipo, cores, figurativos ou Classificação de Viena.
+  - id: requisitos_registrabilidade
+    section: "DOS REQUISITOS DE REGISTRABILIDADE"
+    evidence_requirements:
+      - dados_oficiais_processo
+    legal_basis: [LEG-001, LEG-002, LEG-003]
+    notes: >
+      Análise concreta (licitude, distintividade, veracidade,
+      disponibilidade); nunca fórmula genérica. A transcrição atribuída a
+      Denis Borges Barbosa permanece BLOQUEADA (PEND-003).
+  - id: pedido
+    section: "DO PEDIDO"
+    evidence_requirements: []
+    notes: >
+      Listar somente os fatores efetivamente analisados e comprovados.
+      Pedido subsidiário exige redação aprovada por Guilherme.
+
+conditional:
+  - id: tempestividade
+    section: "DA TEMPESTIVIDADE DA MANIFESTAÇÃO"
+    triggers: [rpi_notificacao_disponivel]
+    evidence_requirements:
+      - rpi_numero_e_data
+      - memoria_de_calculo_prazo
+      - confirmacao_humana_prazo
+    risks:
+      - declarar tempestividade sem termo inicial/regra/termo final conferidos
+    requires_guilherme_approval: true   # confirmação humana do prazo
+  - id: patronimico_nome_empresarial
+    section: "Da Proteção do Nome Empresarial e Patronímico"
+    triggers: [coincidencia_nome_empresarial_ou_patronimico]
+    evidence_requirements:
+      - titularidade_comprovada
+      - anterioridade_comprovada
+      - abrangencia_territorial
+      - relacao_sinal_titular
+    risks: ["coincidência com razão social, sozinha, não basta"]
+    requires_guilherme_approval: false
+  - id: coexistencia_teoria_distancia_isonomia
+    section: "Da existência de marcas concedidas com termo semelhante"
+    triggers: [radical_compartilhado_ou_termo_desgastado]
+    evidence_requirements:
+      - busca_inpi_reproduzivel
+      - registros_relevantes_titulares_distintos
+      - comparacao_de_segmento
+    risks: ["resultados isolados ou pedidos pendentes não bastam",
+            "doutrina de teoria da distância está em quarentena (PEND-004/005)"]
+    requires_guilherme_approval: false
+  - id: marca_fraca_evocativa
+    section: "Da não confusão por se tratarem de marcas fracas"
+    triggers: [elemento_evocativo_do_segmento]
+    evidence_requirements:
+      - relacao_semantica_demonstrada
+    risks: ["precedente de marca fraca (REsp 1.166.498/RJ) em quarentena (PEND-011)"]
+    requires_guilherme_approval: false
+  - id: especialidade_afinidade
+    section: "Do Princípio da Especialidade / afinidade mercadológica"
+    triggers: [atividades_ou_especificacoes_distintas, alegacao_de_afinidade_na_oposicao]
+    evidence_requirements:
+      - especificacoes_confirmadas_ambas_marcas
+      - analise_fatores_manual_5_11
+    legal_basis: [LEG-003]
+    risks: ["classe diferente sozinha não prova ausência de afinidade;
+             mesma classe sozinha não prova afinidade"]
+    requires_guilherme_approval: false
+  - id: elementos_desgastados
+    section: "Do uso comum (Elementos desgastados)"
+    triggers: [elemento_comum_amplamente_registrado]
+    evidence_requirements:
+      - busca_inpi_reproduzivel
+      - registros_relevantes_titulares_distintos
+    legal_basis: [LEG-003]
+    requires_guilherme_approval: false
+  - id: aspecto_fonetico
+    section: "Aspecto Fonético"
+    triggers: [composicao_nominativa_relevante]
+    evidence_requirements:
+      - comparacao_silabas_entonacao_ritmo
+    requires_guilherme_approval: false
+  - id: concorrencia_desleal
+    section: "Da ausência de ocorrência de concorrência desleal"
+    triggers: [alegacao_expressa_na_oposicao]
+    evidence_requirements:
+      - trecho_da_oposicao_com_a_acusacao
+      - resposta_fatica_cronologia_relacoes
+    risks: ["nunca usar como capítulo automático",
+            "publicação do pedido não prova boa-fé",
+            "Parecer INPI/PROC/DIRAD 20/2008 em quarentena (PEND-006)"]
+    requires_guilherme_approval: true
+  - id: notoriedade_historico
+    section: "Bloco de notoriedade/histórico"
+    triggers: [historico_relevante_do_cliente]
+    evidence_requirements:
+      - provas_datadas_rastreaveis_proporcionais
+    risks: ["não confundir presença digital, fama local, marca notoriamente
+             conhecida e alto renome"]
+    requires_guilherme_approval: false
+  - id: uso_anterior_precedencia
+    section: "Uso anterior / precedência"
+    triggers: [provas_de_uso_anterior]
+    evidence_requirements:
+      - fundamento_juridico_identificado
+      - provas_idoneas_uso_datas_territorio_continuidade
+    requires_guilherme_approval: false
+  - id: elementos_figurativos_viena
+    section: "Elementos figurativos, cores ou Classificação de Viena"
+    triggers: [sinais_com_elementos_figurativos]
+    evidence_requirements:
+      - imagens_oficiais_legiveis
+    risks: ["nunca mencionar Viena em marca puramente nominativa"]
+    requires_guilherme_approval: false
+  - id: tabela_oposta_opoente
+    section: "Tabela OPOSTA/OPOENTE/DIFERENÇAS"
+    triggers: [dados_confirmados_para_comparativo]
+    evidence_requirements:
+      - imagens_oficiais_legiveis
+      - especificacoes_confirmadas_ambas_marcas
+    requires_guilherme_approval: false
+  - id: limitacao_especificacao
+    section: "Pedido Subsidiário de Limitação da Especificação"
+    triggers: []   # NUNCA automático
+    evidence_requirements:
+      - analise_alcance_renuncia
+      - redacao_exata_especificacao_resultante
+    risks: ["renúncia parcial de direito — decisão material"]
+    requires_guilherme_approval: true

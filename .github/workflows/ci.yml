@@ -1,0 +1,32 @@
+# CI — apenas lint leve, validação de schemas e testes com fixtures
+# FICTÍCIAS. Proibido: login no APOL, casos reais, segredos de produção.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Instalar LibreOffice Writer (conversão PDF nos testes)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libreoffice-writer
+      - name: Instalar dependências Python
+        run: pip install -r requirements.txt
+      - name: Varredura de segredos
+        run: python scripts/secret_scan.py
+      - name: Validar schemas exportados em dia
+        run: |
+          python scripts/export_schemas.py
+          git diff --exit-code modules/manis/schemas/
+      - name: Suíte de testes (fixtures fictícias)
+        run: python -m pytest tests/ -q
