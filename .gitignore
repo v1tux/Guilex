@@ -1,0 +1,44 @@
+# === Segredos e credenciais — NUNCA versionar ===
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*credentials*.json
+!**/fixtures_fictitious/**/*credentials*.json
+token*.txt
+service_account*.json
+cookies*
+*.sqlite-session
+
+# === Dados reais de clientes — NUNCA versionar ===
+inputs/approved_documents/*.docx
+inputs/approved_documents/*.pdf
+FABLE_MANIS_CLOUD_V2/inputs/approved_documents/*.docx
+FABLE_MANIS_CLOUD_V2/inputs/approved_documents/*.pdf
+**/dados_reais/
+**/casos_reais/
+
+# === Artefatos temporários de execução ===
+runtime/
+outbox/
+*.log
+.pytest_cache/
+__pycache__/
+*.pyc
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+node_modules/
+
+# === Artefatos de documentos gerados em teste ===
+tests/**/generated/
+*.docx.tmp
+*.pdf.tmp
+
+# === Sistema ===
+.DS_Store
+Thumbs.db

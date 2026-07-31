@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0.0",
+  "status": "BLOCKED_MISSING_OR_INVALID_LETTERHEAD",
+  "reason": "Os cinco DOCX aprovados (fonte visual autorizada do timbre) não estão no repositório; apenas hashes de referência. Sem eles não é possível extrair nem validar o template canônico.",
+  "validated_by": null,
+  "validated_at": null,
+  "canonical_template_file": null,
+  "notes": "Enquanto status != VALIDATED, toda saída documental é RASCUNHO_TECNICO com aviso visível e a entrega de versão final permanece bloqueada. Não existe fallback sem papel timbrado. Proibido converter a narrativa em imagem para simular fidelidade.",
+  "how_to_unblock": [
+    "1. Guilherme envia os 5 DOCX à pasta restrita do Drive (FABLE_EIXO/00_REFERENCIAS_E_MODELOS/)",
+    "2. Rodar scripts/audit_approved_docx.py em ambiente autorizado (confere hashes e extrai o padrão)",
+    "3. Gerar o template canônico saneado e comparar renderizações com os modelos",
+    "4. Guilherme aprova visualmente e este arquivo é atualizado para status=VALIDATED"
+  ]
+}
