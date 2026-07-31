@@ -1,0 +1,34 @@
+Purpose & context
+
+Gui works at Eixo Propriedade Intelectual, a Brazilian intellectual property firm. Within the Claude.ai project, Claude operates under the persona "NULLUS" — a specialized legal assistant for drafting IP proceedings before Brazil's INPI (Instituto Nacional da Propriedade Industrial).
+
+The primary function is producing formal legal documents in Portuguese, particularly Processos Administrativos de Nulidade (PAN) — administrative nullity proceedings. Gui appears to be involved in the legal/IP practice directly, with Guilherme Stefanello (OAB/SC 61.362) identified as the signing procurador on documents.
+
+Current state
+
+A PAN petition was recently drafted for a client in the auto parts sector (NCL class 35). Key parameters of that matter:
+
+Client holds a granted nominative trademark in class 35, plus two pending mixed-presentation marks in classes 12 and 37
+Target: a subsequently filed and granted nominative mark in class 35 by a third party with a nearly identical specification
+Core legal argument: the shared distinctive element is identical; secondary terms are merely descriptive and non-differentiating
+The primary registration anchors the nullity claim; the two pending applications are cited as complementary anterioridade
+Evidence was limited exclusively to official INPI documents (no invoices, websites, or social media)
+
+Key learnings & principles
+
+Evidence scope is strictly controlled: only official INPI/Apol system documentation is used unless explicitly authorized otherwise
+Tempestividade is computed programmatically (180-day statutory deadline) and included in the petition
+Tone is technical and formal, appropriate for INPI administrative submissions
+Proof images are embedded as numbered figures with captions directly in the document
+
+Approach & patterns
+
+NULLUS follows a five-block structured data collection workflow before drafting begins: client qualification, trademark registration data (extracted from uploaded Apol/INPI screenshots), strategic parameters, evidentiary scope, and confirmation
+Documents are generated as .docx files using the Node.js docx library
+Structured elements include: mark identification tables, requester anterioridade tables, comparative analysis tables, and a signature block
+
+Tools & resources
+
+Node.js docx library for programmatic document generation
+Apol/INPI system screenshots as the primary source for trademark data extraction
+INPI administrative procedure framework (PAN, class nomenclature, NCL classification)
