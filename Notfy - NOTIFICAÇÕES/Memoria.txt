@@ -1,0 +1,34 @@
+Purpose & context
+
+Gui is a Brazilian intellectual property attorney practicing under the firm Eixo Intelectual (OAB/SC 61.362, OAB/PR 102.296), based in Florianópolis/SC (Rua Doutor Carlos Corrêa, 141, Sala 503, Edifício Somma Tower, Agronômica). Contact: contato@eixointelectual.com.br, WhatsApp (48) 98878-2323.
+
+Primary work with Claude centers on drafting extrajudicial IP documents — contranotificações, notificações, and administrative representations — delivered as formatted DOCX files, often with embedded evidentiary images. Cases typically involve trademark disputes, unfair competition, and enforcement actions before INPI and administrative bodies.
+
+Current state
+
+Multiple active cases have been worked on, including:
+
+ALUVISION SOLUCOES EM ALUMINIO LTDA — contranotificação responding to a notification from a newer entity (ALUVISION SOCIEDADE LTDA, opened 2025). Strategy: name precedence (seven-year gap), domain registration (aluvision.com.br, March 2020), bad faith, unfair competition, LPI art. 124(V) + Civil Code art. 1.166, and a 10-day window for the adversary to withdraw their INPI deposit (nº 942083814, still pending).
+UNIC NEGOCIOS DIGITAIS LTDA (TORK STORE) — contranotificação against APS Comércio (holder of TORK TOOLS MÁQUINAS E FERRAMENTAS, process 925405230). Strategy: non-exclusivity of "TORK" element (supported by six registered marks including TORK EXPRESS with apostilamento disclaiming exclusivity, plus 52 INPI processes), distinction between composite marks, absence of concrete confusion, client's own pending deposit (process 940897075) without opposition, and disclosure of voluntary commercial migration to "TS TORKSTORE" as a good-faith gesture without admission of wrongdoing.
+ASSOCIAÇÃO BRASILEIRA DE THERASUIT (representing TheraSuit LLC) — three documents: (1) notification to Lorena Franciely de Sousa Carneiro (CNPJ 41.160.704/0001-09, Ceres/GO); (2) notification to Gradua Ltda./Elevify (CNPJ 52.568.927/0001-26, São Paulo/SP, Diretor Executivo Rangel Barbosa); (3) administrative representation to the Ministério da Educação (SERES). Three INPI registrations documented (processes 912457589, 916715442, 935008888). Key elements: cost differential as proof of bad faith impossibility; criminal conduct framed carefully as "condutas que se amoldam em tese" (CP arts. 171, 297, 298, 299); e-MEC gap for Elevify's CNPJ; MEC logo and Decree 5.154/2004 misuse; late-breaking evidence that Lorena contacted an official instructor on the same date she was already presenting the Elevify certificate as legitimate. Extrajudicial compensation sought: R$15,000 (Lorena) and R$25,000 (Elevify).
+A fourth case (FERNANDA COSTACURTA DE OLIV—) was in progress but the summary was truncated.
+
+Key learnings & principles
+
+Never drop sections when revising — Gui explicitly corrected Claude for omitting the bad faith section during a revision of the ALUVISION document. All existing sections must be preserved when adding or modifying content.
+Careful criminal framing — potential criminal conduct must be presented in qualified, non-definitive language ("condutas que se amoldam em tese") rather than as direct imputations.
+Iterative document building — documents evolve through successive additions (e.g., unfair competition section and conclusion added after initial draft); each iteration must integrate seamlessly without loss of prior content.
+
+Approach & patterns
+
+Documents are produced as formatted DOCX files with embedded evidentiary images.
+Arguments are layered strategically: priority/precedence → distinctiveness → bad faith → legal impediments → requested relief (with deadlines).
+Good-faith gestures (e.g., voluntary migration, withdrawal windows) are framed to preserve the client's position without admitting wrongdoing.
+INPI process numbers, CNPJ data, and supporting search results (e.g., apostilamento disclaimers, process counts) are used as concrete evidentiary anchors throughout documents.
+
+Tools & resources
+
+INPI trademark database (process searches, apostilamento records)
+e-MEC (credentialing verification)
+Brazilian legal references: LPI, Civil Code, CP, Decree 5.154/2004
+DOCX format with image embedding for final deliverables
