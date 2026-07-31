@@ -41,11 +41,17 @@ Andamento:
    autorizado por Guilherme). Os 10 PDFs permanecem **recuperáveis no
    histórico do Git** até a decisão do item 2; antes de qualquer limpeza de
    histórico, confirmar que as cópias estão guardadas no Drive dedicado.
-2. ◻ Pendente — decisão de Guilherme sobre a limpeza segura do **histórico**
-   (PDFs e .txt permanecem recuperáveis em commits antigos). Guilherme
-   confirmou em 31/07/2026 que existe cópia integral do repositório no
-   Drive, o que satisfaz o pré-requisito de backup; falta apenas a
-   autorização expressa para reescrever o histórico, se desejada.
+2. ✔ **31/07/2026 — histórico reescrito** com autorização expressa de
+   Guilherme e backup integral confirmado no Drive. `git filter-repo`
+   removeu as pastas `NULLUS - Nulidades/` e `Rex - Recursos/` de todos os
+   commits; verificação pós-reescrita: zero PDFs e zero referências às
+   pastas em `git log --all`; `main` e a branch de trabalho foram
+   force-pushed com a nova história.
+   **Ressalva honesta:** o GitHub mantém refs internas de PR
+   (`refs/pull/1..3`) apontando para commits antigos; os arquivos podem
+   permanecer recuperáveis por essas refs até a coleta interna do GitHub.
+   Para remoção garantida do lado do GitHub, abrir chamado no suporte
+   pedindo a purga dos objetos órfãos do repositório privado.
 3. ✔ **31/07/2026 — `.txt` dos módulos fora do escopo removidos da árvore**
    (`NULLUS - Nulidades/Prompt.txt`, `Rex - Recursos/Memoria.txt`,
    `Rex - Recursos/PROMPT.txt`), autorizado por Guilherme com backup no
