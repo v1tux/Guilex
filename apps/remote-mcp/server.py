@@ -103,8 +103,10 @@ def build_drive(runtime_dir: Path):
                     _configured("GOOGLE_OAUTH_REFRESH_TOKEN"))
                 modo = "OAuth de usuário"
             drive = GoogleDriveClient(credentials, root_folder)
+            pasta = drive.check_access()
             print(f"[fable] Google Drive dedicado conectado ({modo}); "
-                  f"pasta raiz {root_folder}")
+                  f"pasta raiz '{pasta.get('name')}' ({root_folder}) "
+                  f"acessível")
             return drive
         except Exception as exc:  # noqa: BLE001 — diagnóstico no log
             print(f"[fable] ERRO ao configurar o Google Drive: {exc}",

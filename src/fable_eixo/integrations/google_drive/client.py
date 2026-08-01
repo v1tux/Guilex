@@ -134,6 +134,30 @@ class GoogleDriveClient(DriveClient):
     def close(self) -> None:
         self._client.close()
 
+    def check_access(self) -> dict:
+        """Confere no arranque que a credencial é válida e que a pasta raiz
+        está de fato acessível (o esquecimento mais comum é não compartilhar
+        a pasta com a conta de serviço). Somente leitura."""
+        try:
+            data = self._request(
+                "GET", f"{DRIVE_API}/files/{self.root_folder_id}",
+                headers=self._headers(),
+                params={"fields": "id,name,mimeType",
+                        "supportsAllDrives": "true"})
+        except DriveError as exc:
+            if "404" in str(exc):
+                raise DriveError(
+                    f"A pasta {self.root_folder_id} não está acessível. "
+                    "Confirme o ID e compartilhe a pasta FABLE_EIXO com o "
+                    "e-mail da conta de serviço (permissão Editor)."
+                ) from exc
+            raise
+        if data.get("mimeType") != FOLDER_MIME:
+            raise DriveError(
+                f"O ID {self.root_folder_id} não é uma pasta. Use o ID que "
+                "aparece na URL ao abrir a pasta FABLE_EIXO.")
+        return data
+
     # -- infraestrutura --------------------------------------------------------
 
     def _headers(self, **extra: str) -> dict:
