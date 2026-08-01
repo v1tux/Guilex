@@ -7,12 +7,20 @@ real pelo Fable. Pré-requisito: PR revisado e mergeado.
 
 1. Criar projeto novo no Supabase (plano Free), **separado do Axis**;
 2. SQL Editor → executar `supabase/migrations/0001_init.sql`;
-3. (Opcional para teste) executar `supabase/seed_fictional.sql`;
-4. Inserir o usuário real: `insert into app_users (email, role) values
-   ('<e-mail de Guilherme>', 'LEGAL_OWNER');`
-5. Guardar `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY`
-   direto no gerenciador de segredos do provedor do runtime (etapa C) —
-   nunca em arquivo.
+3. SQL Editor → executar `supabase/migrations/0002_generic_records.sql`
+   (tabela dos registros auxiliares: checklist do APOL, draft payload e
+   conflitos de fonte). Sem ela o runtime avisa no log quais tabelas
+   faltam;
+4. (Opcional para teste) executar `supabase/seed_fictional.sql`;
+5. Inserir o usuário real: `insert into app_users (email, role) values
+   ('<e-mail de Guilherme>', 'LEGAL_OWNER');` — precisa ser exatamente o
+   mesmo valor de `LEGAL_OWNER_EMAIL` no runtime;
+6. Guardar `SUPABASE_URL` (formato `https://<ref>.supabase.co`, não a URL
+   do painel) e `SUPABASE_SERVICE_ROLE_KEY` direto no gerenciador de
+   segredos do provedor do runtime (etapa C) — nunca em arquivo;
+7. Após o deploy, confirmar no log do provedor a linha
+   `[fable] Supabase conectado e schema conferido`. Se aparecer aviso de
+   tabelas ausentes ou erro de conexão, revise os passos 2, 3 e 6.
 
 ## Etapa B — Google Drive dedicado (≈15 min)
 

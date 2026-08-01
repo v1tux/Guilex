@@ -87,6 +87,33 @@ def new_id(prefix: str) -> str:
     return f"{prefix}-{uuid.uuid4().hex[:12]}"
 
 
+def perform_transition(
+    store,
+    case_id: str,
+    target: CaseState,
+    *,
+    actor: str,
+    summary: str,
+    job_id: Optional[str] = None,
+    files_produced: Optional[list[str]] = None,
+    error: Optional[dict] = None,
+) -> CaseRecord:
+    """Transição validada + auditoria (§7), compartilhada por todos os
+    backends de persistência. Exige apenas ``get_case``, ``update_case`` e
+    ``audit`` no store."""
+    case = store.get_case(case_id)
+    if case is None:
+        raise KeyError(f"Caso inexistente: {case_id}")
+    current = CaseState(case.state)
+    assert_transition(current, target)
+    case.state = target.value
+    store.update_case(case)
+    store.audit(case_id, job_id, current.value, target.value,
+                actor=actor, summary=summary,
+                files_produced=files_produced or [], error=error)
+    return case
+
+
 class CaseStore:
     """Implementação SQLite do contrato de persistência."""
 
@@ -147,17 +174,9 @@ class CaseStore:
         error: Optional[dict] = None,
     ) -> CaseRecord:
         """Transição validada + auditoria (§7). Resumo sempre redigido."""
-        case = self.get_case(case_id)
-        if case is None:
-            raise KeyError(f"Caso inexistente: {case_id}")
-        current = CaseState(case.state)
-        assert_transition(current, target)
-        case.state = target.value
-        self._save_case(case)
-        self.audit(case_id, job_id, current.value, target.value,
-                   actor=actor, summary=summary,
-                   files_produced=files_produced or [], error=error)
-        return case
+        return perform_transition(
+            self, case_id, target, actor=actor, summary=summary,
+            job_id=job_id, files_produced=files_produced, error=error)
 
     # -- jobs retomáveis -------------------------------------------------------
 
