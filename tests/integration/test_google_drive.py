@@ -177,6 +177,35 @@ def test_arquivo_de_credencial_ausente_explica_secret_file(tmp_path):
         ServiceAccountCredentials.from_file(tmp_path / "nao-existe.json")
 
 
+def test_nome_errado_de_secret_file_lista_os_nomes_disponiveis(tmp_path):
+    """O erro mais provável em produção é o nome do arquivo não bater. A
+    mensagem precisa mostrar os nomes presentes — nunca o conteúdo."""
+    (tmp_path / "fable-eixo-9f2a1b.json").write_text("{}")
+    with pytest.raises(CredentialError) as exc:
+        ServiceAccountCredentials.from_file(
+            tmp_path / "google_drive_credentials.json")
+    assert "fable-eixo-9f2a1b.json" in str(exc.value)
+    assert "Use um destes nomes" in str(exc.value)
+
+
+def test_diretorio_vazio_indica_secret_file_ausente(tmp_path):
+    with pytest.raises(CredentialError, match="está vazio"):
+        ServiceAccountCredentials.from_file(tmp_path / "credencial.json")
+
+
+def test_diretorio_inexistente_indica_falta_de_deploy(tmp_path):
+    with pytest.raises(CredentialError, match="não existe"):
+        ServiceAccountCredentials.from_file(
+            tmp_path / "sem-pasta" / "credencial.json")
+
+
+def test_json_invalido_orienta_colar_arquivo_completo(tmp_path):
+    ruim = tmp_path / "credencial.json"
+    ruim.write_text("{ isso nao e json valido")
+    with pytest.raises(CredentialError, match="JSON válido"):
+        ServiceAccountCredentials.from_file(ruim)
+
+
 def test_oauth_de_usuario_usa_refresh_token(fake_drive):
     creds = OAuthUserCredentials(
         "id-ficticio", "segredo-ficticio", "refresh-ficticio",

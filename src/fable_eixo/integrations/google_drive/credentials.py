@@ -37,6 +37,21 @@ class CredentialError(RuntimeError):
     """Falha de configuração ou de obtenção de token."""
 
 
+def _diagnose_missing(file_path: Path) -> str:
+    """Diagnóstico do caminho errado: lista os NOMES de arquivo presentes no
+    diretório (nunca o conteúdo), para que o operador veja de imediato qual
+    nome usar em GOOGLE_DRIVE_CREDENTIALS_REF."""
+    parent = file_path.parent
+    if not parent.exists():
+        return (f"O diretório {parent} não existe — confirme que o Secret "
+                f"File foi realmente criado e que houve novo deploy.")
+    nomes = sorted(p.name for p in parent.iterdir() if p.is_file())
+    if not nomes:
+        return (f"O diretório {parent} está vazio — o Secret File não foi "
+                f"criado ou o deploy é anterior à criação dele.")
+    return f"Arquivos encontrados em {parent}: {nomes}. Use um destes nomes."
+
+
 class GoogleCredentials(abc.ABC):
     """Fonte de access tokens de curta duração para a API do Drive."""
 
@@ -95,9 +110,17 @@ class ServiceAccountCredentials(GoogleCredentials):
         if not file_path.exists():
             raise CredentialError(
                 f"Arquivo de credencial não encontrado: {file_path}. "
-                "No provedor cloud, use um Secret File e aponte "
+                f"{_diagnose_missing(file_path)} No provedor cloud, crie um "
+                "Secret File com o JSON da conta de serviço e aponte "
                 "GOOGLE_DRIVE_CREDENTIALS_REF para o caminho montado.")
-        return cls(json.loads(file_path.read_text("utf-8")), **kwargs)
+        try:
+            info = json.loads(file_path.read_text("utf-8"))
+        except json.JSONDecodeError as exc:
+            raise CredentialError(
+                f"Credencial em {file_path} não é um JSON válido — cole o "
+                f"conteúdo completo do arquivo baixado do Google Cloud "
+                f"(erro na linha {exc.lineno}).") from exc
+        return cls(info, **kwargs)
 
     def _token_request_payload(self) -> dict:
         now = int(time.time())
