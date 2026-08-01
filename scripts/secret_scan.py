@@ -39,19 +39,26 @@ FIXTURE_DIRS = {"tests/fixtures_fictitious"}
 
 
 def tracked_and_staged_files() -> list[Path]:
+    """Arquivos versionados ou prestes a ser versionados.
+
+    O ``-z`` não é detalhe de estilo: sem ele o git devolve caminhos com
+    acento entre aspas e com escapes octais (``OPOSI\\303\\207\\303\\225ES``).
+    O caminho escapado não existe no disco, a varredura pulava o arquivo e
+    18 PDFs reais de clientes ficaram versionados sem que o CI reclamasse.
+    """
     out = subprocess.run(
-        ["git", "ls-files", "--cached", "--others", "--exclude-standard"],
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
         cwd=REPO, capture_output=True, text=True, check=True)
-    return [REPO / line for line in out.stdout.splitlines() if line]
+    return [REPO / nome for nome in out.stdout.split("\0") if nome]
 
 
 def main() -> int:
     problems: list[str] = []
     for path in tracked_and_staged_files():
-        if not path.exists():
-            continue
         rel = path.relative_to(REPO).as_posix()
         suffix = path.suffix.lower()
+        # Extensão e nome são conferidos antes de tocar no disco: a regra
+        # vale pelo que está no índice, mesmo que o arquivo não esteja aqui.
         if suffix in BINARY_FORBIDDEN:
             in_fixture = any(rel.startswith(d) for d in FIXTURE_DIRS)
             if not in_fixture:
@@ -61,6 +68,8 @@ def main() -> int:
             continue
         if path.name == ".env":
             problems.append(f"{rel}: arquivo .env nunca pode ser versionado")
+            continue
+        if not path.exists():
             continue
         try:
             text = path.read_text("utf-8", errors="ignore")

@@ -59,6 +59,34 @@ Andamento:
 4. O `.gitignore` passou a bloquear PDFs/DOCX nessas pastas para evitar
    reenvio acidental.
 
+## INCIDENTE REGISTRADO — 18 PDFs de clientes ainda versionados (01/08/2026)
+
+A limpeza de 31/07 cobriu apenas `NULLUS - Nulidades/` e `Rex - Recursos/`.
+As pastas `OPUS - OPOSIÇÕES/`, `Notfy - NOTIFICAÇÕES/` e
+`CUMP - CUMPRIMENTO DE EXIGÊNCIA/` receberam regra no `.gitignore` mas
+**continuaram rastreadas** — ignore não desrastreia o que já está no índice.
+Permaneceram na `main` 18 PDFs reais (várias peças assinadas) e 5 `.txt`,
+dois deles com CNPJ/CPF e números de processo reais.
+
+O CI não acusou por um defeito meu no `scripts/secret_scan.py`: ele lia
+`git ls-files` sem `-z`, e o git devolve caminho acentuado entre aspas com
+escape octal (`OPUS - OPOSI\303\207\303\225ES/…`). Esse caminho não existe
+no disco, o `path.exists()` falhava e o arquivo era **pulado em silêncio**.
+A mesma armadilha me levou a relatar a limpeza como concluída quando não
+estava — o erro foi de verificação minha, não do merge de Guilherme.
+
+Andamento:
+1. ✔ **01/08/2026 — 23 arquivos desrastreados** (`git rm --cached`,
+   autorizado por Guilherme), preservando cópias locais e o backup no Drive.
+2. ✔ **01/08/2026 — varredura corrigida e blindada**: `git ls-files -z`,
+   conferência de extensão/nome antes de tocar no disco, regressão em
+   `tests/unit/test_no_secrets_in_repo.py` que falha se qualquer
+   `.pdf`/`.docx`/`.xlsx` voltar a ser rastreado fora das fixtures.
+3. ⏳ **Pendente de decisão de Guilherme — reescrita de histórico.** Os 18
+   PDFs seguem recuperáveis nos commits anteriores. Vale a mesma ressalva do
+   incidente anterior: a reescrita não elimina as refs `refs/pull/*` que o
+   GitHub mantém, o que exige chamado ao suporte.
+
 ## Divergências registradas (nenhuma escolha silenciosa)
 
 - `.gitignore` do pacote listado no manifesto mas ausente do upload —

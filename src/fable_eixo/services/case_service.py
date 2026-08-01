@@ -162,6 +162,11 @@ class CaseService:
         Sem isto o Fable só teria metadados e não conseguiria apurar fato
         algum sobre o conteúdo — restaria inventar, o que é proibido.
         """
+        if self.store.get_case(case_id) is None:
+            # Sem isto, um case_id errado devolvia "nenhum documento" — o
+            # Fable leria como material sem texto e pediria o conteúdo a
+            # Guilherme, escondendo um simples erro de digitação.
+            raise FableError("Caso inexistente", case_id=case_id)
         registros = self.store.get_records(case_id, "evidence_text")
         if evidence_id:
             registros = [r for r in registros
