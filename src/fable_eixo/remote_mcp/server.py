@@ -21,7 +21,12 @@ from mcp.types import ToolAnnotations
 from ..domain.schemas import Role
 from ..security.auth import AuthContext, Authenticator, RateLimiter
 from ..security.redaction import redact
-from .tools import TOOL_ANNOTATIONS, FableTools
+from .tools import (
+    TOOL_ANNOTATIONS,
+    FableTools,
+    FactDeclaration,
+    UploadDeclaration,
+)
 
 logger = logging.getLogger("fable.remote_mcp")
 
@@ -76,11 +81,16 @@ def build_mcp_server(tools: FableTools, get_context,
         return tools.apol_list_uploaded_files(ctx(), case_id)
 
     @make("apol_validate_uploaded_materials", None)
-    def apol_validate_uploaded_materials(case_id: str,
-                                         uploads: list[dict]) -> dict:
+    def apol_validate_uploaded_materials(
+            case_id: str, uploads: list[UploadDeclaration]) -> dict:
         """[escrita] Valida integridade/MIME/tamanho e registra evidências.
 
-        Cada item: {item_id, drive_file_id, declared_origin, description?}.
+        Use o `drive_file_id` obtido em `apol_list_uploaded_files`. Os
+        valores aceitos de `declared_origin` estão no schema:
+        APOL_USER_EXPORT (exportação do APOL feita por Guilherme),
+        APOL_SCREENSHOT (captura de tela do APOL),
+        INPI_PUBLIC_SOURCE (fonte pública do INPI),
+        USER_DECLARATION (declaração do próprio usuário).
         """
         return tools.apol_validate_uploaded_materials(ctx(), case_id, uploads)
 
@@ -106,12 +116,14 @@ def build_mcp_server(tools: FableTools, get_context,
         return tools.job_get_status(ctx(), job_id)
 
     @make("case_register_facts", None)
-    def case_register_facts(case_id: str, facts: list[dict]) -> dict:
+    def case_register_facts(case_id: str,
+                            facts: list[FactDeclaration]) -> dict:
         """[escrita] Registra fatos apurados, cada um ligado às suas provas.
 
-        Item: {fact_id, statement, fact_type, essential?, evidence_refs[],
-        pending_reason?, approved_as_pending_by?}. Fato que cite prova
-        inexistente é recusado.
+        Os valores aceitos de `fact_type` estão no schema: FATO_COMPROVADO,
+        ALEGACAO_CLIENTE, ALEGACAO_OPOENTE, INFERENCIA_TECNICA,
+        ENTENDIMENTO_JURIDICO, PONTO_CONTROVERTIDO e PENDENCIA. Fato que
+        cite prova inexistente é recusado.
         """
         return tools.case_register_facts(ctx(), case_id, facts)
 
