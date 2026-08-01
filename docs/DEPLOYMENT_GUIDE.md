@@ -32,7 +32,12 @@ real pelo Fable. Pré-requisito: PR revisado e mergeado.
    (inclui LibreOffice **Writer**);
 3. Configurar secrets: `FABLE_MCP_AUTH_TOKEN` (≥32 bytes aleatórios),
    `LEGAL_OWNER_EMAIL`, `FABLE_MCP_ALLOWED_HOSTS=<domínio público>`,
-   chaves Supabase, credencial Drive;
+   chaves Supabase, credencial Drive.
+   **Na primeira implantação** (etapas B e C ainda não feitas), o formulário
+   de blueprint do Render exige valor em todos os campos: use `PENDENTE` em
+   `SUPABASE_*` e `GOOGLE_DRIVE_*` (o runtime não lê essas variáveis nesta
+   fase) e o domínio previsto em `FABLE_MCP_ALLOWED_HOSTS`, corrigindo-o
+   depois com o valor real do painel;
 4. Verificar HTTPS válido e endpoint `https://<dominio>/mcp` respondendo 401
    sem token (isso é o comportamento correto).
 
