@@ -115,6 +115,19 @@ def build_mcp_server(tools: FableTools, get_context,
         """[leitura] Status/checkpoint de um job (ferramentas longas)."""
         return tools.job_get_status(ctx(), job_id)
 
+    @make("case_get_evidence_text", None)
+    def case_get_evidence_text(case_id: str,
+                               evidence_id: Optional[str] = None) -> dict:
+        """[leitura] Texto extraído dos materiais recebidos — leia daqui.
+
+        Este é o conteúdo real dos documentos (petição da oposição, extrato
+        do processo, RPI). Use-o para apurar os fatos: nunca deduza conteúdo
+        a partir de nome de arquivo ou metadado. Sem `evidence_id`, devolve
+        todos. Documento digitalizado aparece com `needs_ocr: true` e sem
+        texto — nesse caso, peça o conteúdo a Guilherme.
+        """
+        return tools.case_get_evidence_text(ctx(), case_id, evidence_id)
+
     @make("case_register_facts", None)
     def case_register_facts(case_id: str,
                             facts: list[FactDeclaration]) -> dict:

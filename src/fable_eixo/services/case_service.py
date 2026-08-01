@@ -153,6 +153,34 @@ class CaseService:
                 summary=f"Etapa {etapa.value} alcançada; nenhuma pendência "
                         f"registrada nas etapas anteriores")
 
+    # -- leitura do conteúdo -------------------------------------------------------
+
+    def get_evidence_text(self, case_id: str,
+                          evidence_id: Optional[str] = None) -> dict:
+        """Devolve o texto extraído dos materiais, para o Fable ler.
+
+        Sem isto o Fable só teria metadados e não conseguiria apurar fato
+        algum sobre o conteúdo — restaria inventar, o que é proibido.
+        """
+        registros = self.store.get_records(case_id, "evidence_text")
+        if evidence_id:
+            registros = [r for r in registros
+                         if r["evidence_id"] == evidence_id
+                         or r.get("derived_evidence_id") == evidence_id]
+            if not registros:
+                raise FableError(
+                    "Não há texto extraído para esta evidência. Materiais "
+                    "digitalizados (imagem) não têm texto embutido e este "
+                    "runtime não executa OCR.",
+                    evidence_id=evidence_id)
+        pendentes_de_ocr = [r["evidence_id"] for r in registros
+                            if r.get("needs_ocr")]
+        return {
+            "documents": registros,
+            "count": len(registros),
+            "needs_ocr": pendentes_de_ocr,
+        }
+
     # -- fatos do dossiê ---------------------------------------------------------
 
     def register_facts(self, case_id: str, facts: list[dict]) -> dict:

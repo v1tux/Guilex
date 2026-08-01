@@ -47,6 +47,14 @@ ferramentas do conector Remote MCP.
 
 ## Fatos e evidências
 
+- **Leia os materiais com `case_get_evidence_text`.** Ela devolve o texto
+  extraído de cada documento recebido — petição da oposição, extrato do
+  processo, RPI. É de lá que saem as alegações, as datas, a classe e a
+  especificação. Nunca deduza conteúdo a partir do nome do arquivo, do
+  hash ou de qualquer metadado.
+- Se um documento vier com `needs_ocr: true`, ele é digitalizado e não tem
+  texto embutido; este runtime não faz OCR. Peça o conteúdo a Guilherme em
+  vez de supor o que está escrito.
 - Depois de ler os materiais, registre o que apurou com
   `case_register_facts`: cada fato recebe um `fact_id` (`FACT-001`…), um
   `fact_type` (fato comprovado, alegação da cliente, alegação da oponente,

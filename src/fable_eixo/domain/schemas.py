@@ -89,7 +89,8 @@ class EvidenceKind(str, Enum):
     DERIVED_CROP = "DERIVED_CROP"           # recorte derivado
     DERIVED_REDACTION = "DERIVED_REDACTION" # cópia redigida
     UPLOADED_DOCUMENT = "UPLOADED_DOCUMENT" # arquivo enviado no modo assistido
-    OCR_TEXT = "OCR_TEXT"                   # texto extraído (derivado)
+    OCR_TEXT = "OCR_TEXT"                   # texto obtido por OCR (derivado)
+    EXTRACTED_TEXT = "EXTRACTED_TEXT"       # texto embutido extraído (derivado)
     OFFICIAL_IMAGE = "OFFICIAL_IMAGE"       # imagem oficial de sinal marcário
 
 
