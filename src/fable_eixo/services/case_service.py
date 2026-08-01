@@ -31,7 +31,12 @@ from ..domain.schemas import (
     Severity,
     utcnow_iso,
 )
-from ..domain.states import CaseState
+from ..domain.states import (
+    BLOCKED_STATES,
+    FAILED_STATES,
+    HAPPY_PATH,
+    CaseState,
+)
 from ..documents.docx_builder import DocxBuilder
 from ..documents.pdf_convert import (
     BlockedPdfRuntime,
@@ -113,6 +118,41 @@ class CaseService:
                 summary="Checklist de coleta criada; aguardando uploads")
         return self.apol.create_collection_request(case_id, job_id)
 
+    # -- avanço do fluxo -----------------------------------------------------------
+
+    def _advance_to(self, case_id: str, target: CaseState, *,
+                    actor: str) -> None:
+        """Percorre o caminho feliz até ``target``, registrando cada etapa.
+
+        As etapas intermediárias sem trabalho registrado (por exemplo, um
+        caso que não precisou de pesquisa pública) são atravessadas com
+        auditoria explícita dizendo isso — nunca em silêncio. Sem este
+        avanço, o caso ficaria preso em APOL_COLLECTION e a validação
+        tentaria um salto inválido de estado.
+        """
+        case = self.store.get_case(case_id)
+        if case is None:
+            raise FableError("Caso inexistente", case_id=case_id)
+        atual = CaseState(case.state)
+        if atual == target:
+            return
+        if atual in BLOCKED_STATES or atual in FAILED_STATES:
+            # retomada explícita: um único salto auditado
+            self.store.transition_case(
+                case_id, target, actor=actor,
+                summary=f"Retomada após {atual.value}")
+            return
+        if atual not in HAPPY_PATH or target not in HAPPY_PATH:
+            return
+        inicio, fim = HAPPY_PATH.index(atual), HAPPY_PATH.index(target)
+        if fim <= inicio:
+            return
+        for etapa in HAPPY_PATH[inicio + 1:fim + 1]:
+            self.store.transition_case(
+                case_id, etapa, actor=actor,
+                summary=f"Etapa {etapa.value} alcançada; nenhuma pendência "
+                        f"registrada nas etapas anteriores")
+
     # -- fatos do dossiê ---------------------------------------------------------
 
     def register_facts(self, case_id: str, facts: list[dict]) -> dict:
@@ -175,13 +215,11 @@ class CaseService:
                 "pendência por Guilherme.", pending=pending)
         self.store.put_record(case_id, "draft_payload", "current",
                               payload.model_dump(mode="json"))
-        case = self.store.get_case(case_id)
-        if case and case.state in (CaseState.EVIDENCE_REVIEW.value,
-                                   CaseState.LEGAL_DRAFTING.value):
-            if case.state == CaseState.EVIDENCE_REVIEW.value:
-                self.store.transition_case(
-                    case_id, CaseState.LEGAL_DRAFTING, actor=actor,
-                    summary="Draft payload estruturado recebido do Fable")
+        self._advance_to(case_id, CaseState.LEGAL_DRAFTING, actor=actor)
+        self.store.audit(
+            case_id, None, CaseState.LEGAL_DRAFTING.value,
+            CaseState.LEGAL_DRAFTING.value, actor=actor,
+            summary="Draft payload estruturado recebido do Fable")
         return payload
 
     def build_documents(self, case_id: str, actor: str) -> dict:
@@ -203,11 +241,7 @@ class CaseService:
         out_dir = self.work_root / "documents" / case_id / f"v{version}"
         out_dir.mkdir(parents=True, exist_ok=True)
 
-        case = self.store.get_case(case_id)
-        if case and case.state == CaseState.LEGAL_DRAFTING.value:
-            self.store.transition_case(
-                case_id, CaseState.DOCUMENT_ASSEMBLY, actor=actor,
-                job_id=job_id, summary=f"Montagem da versão {version}")
+        self._advance_to(case_id, CaseState.DOCUMENT_ASSEMBLY, actor=actor)
 
         evidence_by_id = {
             e["evidence_id"]: EvidenceItem.model_validate(e)
@@ -277,10 +311,7 @@ class CaseService:
         if pdf_art is not None:
             pdf_inspection = inspect_pdf(pdf_art.storage_path)
 
-        if case.state == CaseState.DOCUMENT_ASSEMBLY.value:
-            self.store.transition_case(
-                case_id, CaseState.AUTOMATED_QA, actor=actor,
-                summary=f"Validação determinística da versão {version}")
+        self._advance_to(case_id, CaseState.AUTOMATED_QA, actor=actor)
 
         findings = self.validator.validate_case(
             case_id, payload,
