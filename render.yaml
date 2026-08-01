@@ -3,6 +3,15 @@
 # Uso: criar conta no Render, "New > Blueprint", apontar para este repo.
 # Os SEGREDOS são preenchidos no painel do Render (sync: false) — nunca
 # neste arquivo.
+#
+# ATENÇÃO no formulário de criação: o Render EXIGE um valor para toda
+# variável `sync: false` — campo vazio bloqueia o "Deploy Blueprint".
+# Na primeira implantação:
+#   - FABLE_MCP_ALLOWED_HOSTS -> digite <nome-do-servico>.onrender.com e
+#     confira/corrija o domínio real no painel depois do deploy;
+#   - SUPABASE_* e GOOGLE_DRIVE_* -> digite PENDENTE. O runtime não lê essas
+#     variáveis nesta fase (usa store local e Drive mock); elas passam a
+#     valer nas Partes 2 e 3 do roteiro (docs/DEPLOYMENT_GUIDE.md).
 services:
   - type: web
     name: fable-eixo-remote-mcp
