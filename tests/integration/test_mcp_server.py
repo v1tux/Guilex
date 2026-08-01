@@ -60,6 +60,19 @@ async def test_requisicao_nao_autenticada_rejeitada(app):
 
 
 @pytest.mark.anyio
+async def test_health_check_publico_responde_200(app):
+    """O provedor cloud exige 200 no health check; /mcp responde 401 por
+    design, então a verificação de saúde tem rota própria e pública."""
+    async with running_client(app) as client:
+        resp = await client.get("/health")
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["status"] == "ok"
+    # não pode vazar configuração, segredo ou dado de caso
+    assert set(body) == {"status", "service"}
+
+
+@pytest.mark.anyio
 async def test_token_invalido_rejeitado(app):
     async with running_client(app) as client:
         resp = await client.post(

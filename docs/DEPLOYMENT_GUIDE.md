@@ -38,8 +38,12 @@ real pelo Fable. Pré-requisito: PR revisado e mergeado.
    `SUPABASE_*` e `GOOGLE_DRIVE_*` (o runtime não lê essas variáveis nesta
    fase) e o domínio previsto em `FABLE_MCP_ALLOWED_HOSTS`, corrigindo-o
    depois com o valor real do painel;
-4. Verificar HTTPS válido e endpoint `https://<dominio>/mcp` respondendo 401
-   sem token (isso é o comportamento correto).
+4. Conferir que o **health check** do serviço aponta para `/health` (não
+   para `/mcp`, que responde 401 por design e faria o provedor considerar o
+   serviço não saudável);
+5. Verificar pelo navegador: `https://<dominio>/health` responde
+   `{"status":"ok",...}` e `https://<dominio>/mcp` responde 401 sem token
+   (ambos são o comportamento correto).
 
 ## Etapa D — Conector no Claude Web (≈5 min)
 

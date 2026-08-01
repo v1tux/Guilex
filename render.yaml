@@ -19,7 +19,10 @@ services:
     dockerfilePath: apps/remote-mcp/Dockerfile
     plan: free
     autoDeploy: false          # implantar somente após revisão consciente
-    healthCheckPath: /mcp      # 401 sem token = serviço de pé
+    # O health check DEVE responder 200: /mcp responde 401 por design
+    # (autenticação obrigatória) e faria o Render nunca marcar o serviço
+    # como saudável, prendendo-o na tela de "waking up".
+    healthCheckPath: /health
     envVars:
       - key: FABLE_MCP_AUTH_TOKEN
         sync: false            # definir no painel (>=32 bytes aleatórios)

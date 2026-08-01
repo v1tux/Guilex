@@ -38,6 +38,7 @@ def main() -> None:
 
     runtime_dir = Path(os.environ.get("FABLE_RUNTIME_DIR",
                                       REPO_ROOT / "runtime"))
+    runtime_dir.mkdir(parents=True, exist_ok=True)
     store = CaseStore(runtime_dir / "fable.sqlite3")
     # Em produção: GoogleDriveClient (credencial no gerenciador de segredos)
     # e Supabase como store. Mock local somente para desenvolvimento.
