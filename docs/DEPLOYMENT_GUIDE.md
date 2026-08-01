@@ -86,8 +86,14 @@ reais** e segue com armazenamento simulado — nunca falha em silêncio.
 
 ## Etapa D — Conector no Claude Web (≈5 min)
 
+O conector **exige OAuth** — ele se registra sozinho no servidor. Para isso,
+`FABLE_MCP_PUBLIC_URL` precisa estar definida com a URL HTTPS do serviço, e
+a migration `0003_oauth.sql` precisa ter sido aplicada.
+
 1. Claude Web → Settings > Connectors > Add custom connector;
-2. URL: `https://<dominio>/mcp`; autenticação: bearer token do passo C-3;
+2. URL: `https://<dominio>/mcp`. Ao conectar, o Claude abre a tela de
+   consentimento do próprio serviço, onde Guilherme cola o token de acesso
+   (`FABLE_MCP_AUTH_TOKEN`) uma única vez;
 3. No Projeto Fable, carregar `prompts/FABLE_SYSTEM_PROMPT.md` e
    `prompts/MANIS_SPECIALIST_PROMPT.md` como conhecimento;
 4. Teste de fumaça: pedir ao Fable "valide este intake fictício" e conferir

@@ -22,7 +22,11 @@ O servidor **não sobe** sem `FABLE_MCP_AUTH_TOKEN` (≥32 caracteres) e
 | Rota | Autenticação | Resposta esperada |
 |---|---|---|
 | `/health` (e `/healthz`) | pública | `200 {"status":"ok","service":"fable-eixo-manis"}` |
-| `/mcp` | bearer token obrigatório | `401` sem token; JSON-RPC do MCP com token válido |
+| `/mcp` | bearer token obrigatório | `401` + `WWW-Authenticate` sem token; JSON-RPC do MCP com token válido |
+| `/.well-known/oauth-protected-resource` | pública | metadados que o Claude Web usa para descobrir o login |
+| `/.well-known/oauth-authorization-server` | pública | metadados do servidor de autorização |
+| `/register`, `/authorize`, `/token`, `/revoke` | fluxo OAuth | criados pelo SDK quando `FABLE_MCP_PUBLIC_URL` está definida |
+| `/consent` | pública (exige o token no formulário) | tela onde Guilherme autoriza a conexão |
 
 O health check do provedor cloud **deve** apontar para `/health`: `/mcp`
 responde 401 por design, e provedores tratam isso como serviço não saudável
