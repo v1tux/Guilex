@@ -30,6 +30,8 @@ services:
         sync: false
       - key: FABLE_MCP_ALLOWED_HOSTS
         sync: false            # ex.: fable-eixo-remote-mcp.onrender.com
+      - key: FABLE_MCP_PUBLIC_URL
+        sync: false            # https://<dominio> — habilita o OAuth do conector
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY

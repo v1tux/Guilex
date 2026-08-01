@@ -335,6 +335,21 @@ class SupabaseCaseStore:
         self.put_record(corr.case_id, "correction", corr.correction_id,
                         corr.model_dump(mode="json"))
 
+    # -- estado do OAuth -----------------------------------------------------------------
+
+    def oauth_put(self, kind: str, key: str, record: dict) -> None:
+        self._upsert("oauth_records",
+                     {"kind": kind, "key": key, "record": record})
+
+    def oauth_get(self, kind: str, key: str) -> Optional[dict]:
+        rows = self._select("oauth_records", {
+            "kind": f"eq.{kind}", "key": f"eq.{key}", "select": "record"})
+        return rows[0]["record"] if rows else None
+
+    def oauth_delete(self, kind: str, key: str) -> None:
+        self._request("DELETE", "oauth_records",
+                      params={"kind": f"eq.{kind}", "key": f"eq.{key}"})
+
     # -- auditoria ---------------------------------------------------------------------
 
     def audit(self, case_id: str, job_id: Optional[str],

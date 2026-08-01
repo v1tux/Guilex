@@ -18,6 +18,7 @@ from typing import Optional
 from mcp.server import MCPServer
 from mcp.types import ToolAnnotations
 
+from ..domain.schemas import Role
 from ..security.auth import AuthContext, Authenticator, RateLimiter
 from ..security.redaction import redact
 from .tools import TOOL_ANNOTATIONS, FableTools
@@ -25,10 +26,11 @@ from .tools import TOOL_ANNOTATIONS, FableTools
 logger = logging.getLogger("fable.remote_mcp")
 
 
-def build_mcp_server(tools: FableTools,
-                     get_context) -> MCPServer:
+def build_mcp_server(tools: FableTools, get_context,
+                     oauth_provider=None,
+                     auth_settings=None) -> MCPServer:
     """Registra as 15 ferramentas. ``get_context()`` devolve o AuthContext
-    da requisição corrente (injetado pelo middleware)."""
+    da requisição corrente."""
     server = MCPServer(
         name="fable-eixo-manis",
         title="Fable + MANIS — automação assistiva (Eixo PI)",
@@ -38,6 +40,8 @@ def build_mcp_server(tools: FableTools,
             "exclusivamente humanos."
         ),
         version="0.1.0",
+        auth_server_provider=oauth_provider,
+        auth=auth_settings,
     )
 
     def make(name: str, fn):
@@ -134,20 +138,25 @@ def build_mcp_server(tools: FableTools,
 
 
 class BearerAuthMiddleware:
-    """Middleware ASGI: exige bearer token válido em todas as rotas MCP.
+    """Middleware ASGI: rate limit, rota pública de saúde e resolução da
+    identidade a partir do token estático.
 
-    401 sem token/inválido; 429 acima do rate limit. O AuthContext é
-    disponibilizado via ``scope['fable_auth']`` e num holder por requisição.
+    Com OAuth habilitado (``enforce=False``), quem recusa requisições sem
+    token é o próprio SDK do MCP — que responde 401 com o cabeçalho
+    ``WWW-Authenticate`` necessário para o Claude Web descobrir o servidor
+    de autorização. Sem OAuth, este middleware exige o token estático.
     """
 
     def __init__(self, app, authenticator: Authenticator,
                  rate_limiter: RateLimiter | None = None,
-                 context_holder: list | None = None) -> None:
+                 context_holder: list | None = None,
+                 enforce: bool = True) -> None:
         self.app = app
         self.authenticator = authenticator
         self.rate_limiter = rate_limiter or RateLimiter()
         self.context_holder = context_holder if context_holder is not None \
             else []
+        self.enforce = enforce
 
     # Rotas públicas de verificação de saúde. Não expõem dados de casos,
     # configuração ou segredos — apenas indicam que o processo está de pé
@@ -172,21 +181,27 @@ class BearerAuthMiddleware:
         try:
             ctx = self.authenticator.authenticate(token)
         except Exception:
-            logger.warning(redact(
-                f"Requisição não autenticada recusada em "
-                f"{scope.get('path')}"))
-            await _json_response(send, 401, {
-                "error": "UNAUTHORIZED",
-                "message": "Autenticação obrigatória (bearer token)."})
-            return
-        if not self.rate_limiter.check(ctx.user_email):
+            if self.enforce:
+                logger.warning(redact(
+                    f"Requisição não autenticada recusada em "
+                    f"{scope.get('path')}"))
+                await _json_response(send, 401, {
+                    "error": "UNAUTHORIZED",
+                    "message": "Autenticação obrigatória (bearer token)."})
+                return
+            # OAuth habilitado: a decisão de autenticação é do SDK
+            ctx = None
+        limiter_key = ctx.user_email if ctx else (
+            scope.get("client") or ("desconhecido",))[0]
+        if not self.rate_limiter.check(str(limiter_key)):
             await _json_response(send, 429, {
                 "error": "RATE_LIMITED",
                 "message": "Limite de requisições excedido."})
             return
-        scope["fable_auth"] = ctx
-        self.context_holder.clear()
-        self.context_holder.append(ctx)
+        if ctx is not None:
+            scope["fable_auth"] = ctx
+            self.context_holder.clear()
+            self.context_holder.append(ctx)
         await self.app(scope, receive, send)
 
 
@@ -202,20 +217,46 @@ async def _json_response(send, status: int, body: dict) -> None:
 
 
 def create_app(tools: FableTools, authenticator: Authenticator,
-               allowed_hosts: Optional[list[str]] = None):
+               allowed_hosts: Optional[list[str]] = None,
+               oauth_provider=None,
+               public_url: Optional[str] = None):
     """App ASGI completo: MCP streamable HTTP + auth + rate limit.
 
     ``allowed_hosts``: hosts aceitos pela proteção anti DNS-rebinding do
     transporte (em produção, o domínio HTTPS público do serviço; vem de
     FABLE_MCP_ALLOWED_HOSTS quando não informado).
+
+    ``oauth_provider`` + ``public_url``: habilitam o OAuth 2.1 exigido pelo
+    conector do Claude Web (descoberta, registro dinâmico de cliente e
+    authorization code com PKCE). Sem eles, o serviço aceita apenas o token
+    estático — suficiente para desenvolvimento e scripts do operador.
     """
     import os
 
+    from mcp.server.auth.settings import (
+        AuthSettings,
+        ClientRegistrationOptions,
+        RevocationOptions,
+    )
     from mcp.server.transport_security import TransportSecuritySettings
+    from starlette.responses import HTMLResponse, RedirectResponse
+
+    from ..security.oauth import MCP_SCOPE, render_consent_page
 
     holder: list[AuthContext] = []
 
     def get_context() -> AuthContext:
+        """Identidade da requisição corrente: primeiro o token validado
+        pelo SDK (fluxo OAuth), depois o resolvido pelo middleware."""
+        try:
+            from mcp.server.auth.middleware.auth_context import (
+                get_access_token,
+            )
+            token = get_access_token()
+        except Exception:  # pragma: no cover - contexto ausente
+            token = None
+        if token is not None and token.subject:
+            return AuthContext(user_email=token.subject, role=Role.LEGAL_OWNER)
         if not holder:
             raise RuntimeError("AuthContext ausente — middleware não rodou")
         return holder[0]
@@ -227,9 +268,47 @@ def create_app(tools: FableTools, authenticator: Authenticator,
         enable_dns_rebinding_protection=bool(allowed_hosts),
         allowed_hosts=allowed_hosts or [],
     )
-    server = build_mcp_server(tools, get_context)
+
+    auth_settings = None
+    if oauth_provider is not None and public_url:
+        auth_settings = AuthSettings(
+            issuer_url=public_url,
+            resource_server_url=public_url,
+            client_registration_options=ClientRegistrationOptions(
+                enabled=True,
+                valid_scopes=[MCP_SCOPE],
+                default_scopes=[MCP_SCOPE],
+            ),
+            revocation_options=RevocationOptions(enabled=True),
+            required_scopes=[MCP_SCOPE],
+        )
+
+    server = build_mcp_server(tools, get_context, oauth_provider,
+                              auth_settings)
+
+    if oauth_provider is not None:
+        @server.custom_route("/consent", methods=["GET"])
+        async def consent_form(request):
+            request_id = request.query_params.get("req", "")
+            return HTMLResponse(render_consent_page(request_id))
+
+        @server.custom_route("/consent", methods=["POST"])
+        async def consent_submit(request):
+            form = await request.form()
+            request_id = str(form.get("req", ""))
+            ok, destino = oauth_provider.complete_consent(
+                request_id, str(form.get("token", "")))
+            if not ok:
+                logger.warning(redact(
+                    f"Consentimento recusado: {destino}"))
+                return HTMLResponse(
+                    render_consent_page(request_id, erro=destino),
+                    status_code=400)
+            return RedirectResponse(destino, status_code=302)
+
     inner = server.streamable_http_app(stateless_http=True,
                                        json_response=True,
                                        transport_security=security)
     return BearerAuthMiddleware(inner, authenticator,
-                                context_holder=holder)
+                                context_holder=holder,
+                                enforce=oauth_provider is None)

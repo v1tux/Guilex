@@ -8,8 +8,10 @@ permanência da VM: todo estado, checkpoint e auditoria vive no banco.
 
 from __future__ import annotations
 
+import functools
 import json
 import sqlite3
+import threading
 import uuid
 from pathlib import Path
 from typing import Optional
@@ -80,6 +82,13 @@ CREATE TABLE IF NOT EXISTS approvals (
     json TEXT NOT NULL,
     created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS oauth_records (
+    kind TEXT NOT NULL,       -- client|pending|code|access|refresh
+    key TEXT NOT NULL,
+    json TEXT NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (kind, key)
+);
 """
 
 
@@ -114,21 +123,41 @@ def perform_transition(
     return case
 
 
+def _synchronized(method):
+    """Serializa o acesso à conexão SQLite.
+
+    O servidor MCP executa as ferramentas em threads do pool, e uma conexão
+    SQLite não pode ser usada na thread em que não foi criada. Abrimos a
+    conexão com ``check_same_thread=False`` e protegemos cada operação com
+    um lock reentrante.
+    """
+
+    @functools.wraps(method)
+    def wrapper(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+
+    return wrapper
+
+
 class CaseStore:
     """Implementação SQLite do contrato de persistência."""
 
     def __init__(self, db_path: str | Path) -> None:
         self.db_path = str(db_path)
-        self._conn = sqlite3.connect(self.db_path)
+        self._lock = threading.RLock()
+        self._conn = sqlite3.connect(self.db_path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.executescript(_SCHEMA)
         self._conn.commit()
 
     def close(self) -> None:
-        self._conn.close()
+        with self._lock:
+            self._conn.close()
 
     # -- casos ---------------------------------------------------------------
 
+    @_synchronized
     def create_case(self, intake: CaseIntake) -> CaseRecord:
         case = CaseRecord(
             case_id=new_id("CASE"),
@@ -145,12 +174,14 @@ class CaseStore:
                    actor="system", summary="Caso criado a partir do intake")
         return case
 
+    @_synchronized
     def get_case(self, case_id: str) -> Optional[CaseRecord]:
         row = self._conn.execute(
             "SELECT json FROM cases WHERE case_id = ?", (case_id,)
         ).fetchone()
         return CaseRecord.model_validate_json(row["json"]) if row else None
 
+    @_synchronized
     def _save_case(self, case: CaseRecord) -> None:
         self._conn.execute(
             "UPDATE cases SET state = ?, json = ?, "
@@ -159,9 +190,11 @@ class CaseStore:
         )
         self._conn.commit()
 
+    @_synchronized
     def update_case(self, case: CaseRecord) -> None:
         self._save_case(case)
 
+    @_synchronized
     def transition_case(
         self,
         case_id: str,
@@ -180,6 +213,7 @@ class CaseStore:
 
     # -- jobs retomáveis -------------------------------------------------------
 
+    @_synchronized
     def create_job(self, case_id: str, kind: str,
                    idempotency_key: Optional[str] = None) -> str:
         if idempotency_key:
@@ -198,6 +232,7 @@ class CaseStore:
         self._conn.commit()
         return job_id
 
+    @_synchronized
     def get_job(self, job_id: str) -> Optional[dict]:
         row = self._conn.execute(
             "SELECT * FROM jobs WHERE job_id = ?", (job_id,)
@@ -209,6 +244,7 @@ class CaseStore:
         d["error"] = json.loads(d["error"]) if d["error"] else None
         return d
 
+    @_synchronized
     def set_job_status(self, job_id: str, status: str,
                        progress: Optional[str] = None,
                        error: Optional[dict] = None) -> None:
@@ -219,10 +255,12 @@ class CaseStore:
         )
         self._conn.commit()
 
+    @_synchronized
     def step_done(self, job_id: str, step: str) -> bool:
         job = self.get_job(job_id)
         return bool(job and job["checkpoint"].get(step))
 
+    @_synchronized
     def mark_step(self, job_id: str, step: str, result: object = True) -> None:
         job = self.get_job(job_id)
         if job is None:
@@ -238,6 +276,7 @@ class CaseStore:
 
     # -- registros genéricos ----------------------------------------------------
 
+    @_synchronized
     def put_record(self, case_id: str, kind: str, record_id: str,
                    payload: dict | str) -> None:
         data = payload if isinstance(payload, str) else json.dumps(
@@ -249,6 +288,7 @@ class CaseStore:
         )
         self._conn.commit()
 
+    @_synchronized
     def get_records(self, case_id: str, kind: str) -> list[dict]:
         rows = self._conn.execute(
             "SELECT json FROM records WHERE case_id = ? AND kind = ? "
@@ -257,6 +297,7 @@ class CaseStore:
         ).fetchall()
         return [json.loads(r["json"]) for r in rows]
 
+    @_synchronized
     def get_record(self, case_id: str, kind: str,
                    record_id: str) -> Optional[dict]:
         row = self._conn.execute(
@@ -268,6 +309,7 @@ class CaseStore:
 
     # -- artefatos versionados ---------------------------------------------------
 
+    @_synchronized
     def add_artifact(self, artifact: ArtifactRecord) -> None:
         # versões anteriores do mesmo tipo são preservadas como SUPERSEDED
         self._conn.execute(
@@ -285,6 +327,7 @@ class CaseStore:
         )
         self._conn.commit()
 
+    @_synchronized
     def get_artifacts(self, case_id: str,
                       include_superseded: bool = True) -> list[ArtifactRecord]:
         q = "SELECT json FROM artifacts WHERE case_id = ?"
@@ -296,6 +339,7 @@ class CaseStore:
 
     # -- aprovações ----------------------------------------------------------------
 
+    @_synchronized
     def record_approval(self, approval: HumanApproval) -> None:
         self._conn.execute(
             "INSERT INTO approvals (approval_id, case_id, json) "
@@ -305,6 +349,7 @@ class CaseStore:
         )
         self._conn.commit()
 
+    @_synchronized
     def get_approvals(self, case_id: str) -> list[HumanApproval]:
         rows = self._conn.execute(
             "SELECT json FROM approvals WHERE case_id = ? ORDER BY created_at",
@@ -312,12 +357,40 @@ class CaseStore:
         ).fetchall()
         return [HumanApproval.model_validate_json(r["json"]) for r in rows]
 
+    @_synchronized
     def record_correction(self, corr: CorrectionRecord) -> None:
         self.put_record(corr.case_id, "correction", corr.correction_id,
                         corr.model_dump(mode="json"))
 
+    # -- estado do OAuth ------------------------------------------------------------
+
+    @_synchronized
+    def oauth_put(self, kind: str, key: str, record: dict) -> None:
+        self._conn.execute(
+            "INSERT OR REPLACE INTO oauth_records (kind, key, json) "
+            "VALUES (?, ?, ?)",
+            (kind, key, json.dumps(record, ensure_ascii=False)),
+        )
+        self._conn.commit()
+
+    @_synchronized
+    def oauth_get(self, kind: str, key: str) -> Optional[dict]:
+        row = self._conn.execute(
+            "SELECT json FROM oauth_records WHERE kind = ? AND key = ?",
+            (kind, key),
+        ).fetchone()
+        return json.loads(row["json"]) if row else None
+
+    @_synchronized
+    def oauth_delete(self, kind: str, key: str) -> None:
+        self._conn.execute(
+            "DELETE FROM oauth_records WHERE kind = ? AND key = ?",
+            (kind, key))
+        self._conn.commit()
+
     # -- auditoria -----------------------------------------------------------------
 
+    @_synchronized
     def audit(self, case_id: str, job_id: Optional[str],
               previous_state: Optional[str], next_state: str, *,
               actor: str, summary: str,
@@ -333,6 +406,7 @@ class CaseStore:
         )
         self._conn.commit()
 
+    @_synchronized
     def get_transitions(self, case_id: str) -> list[AuditEvent]:
         rows = self._conn.execute(
             "SELECT * FROM transitions WHERE case_id = ? ORDER BY id",

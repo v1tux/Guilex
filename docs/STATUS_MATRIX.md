@@ -33,8 +33,10 @@ arquitetural.
 | Adaptador de persistência Supabase (`SupabaseCaseStore`) | ✔ | ✔ contra PostgREST emulado; **não** contra instância real | ◐ implantado, verificação pelo log de arranque | | ✘ |
 | Drive dedicado — cliente real (conta de serviço ou OAuth de usuário) | ✔ | ✔ contra API do Drive emulada; **não** contra o Drive real | ✘ | aguarda credencial de Guilherme | ✘ |
 | Remote MCP (15 ferramentas, anotações leitura/escrita) | ✔ | ✔ | ✘ | | ✘ |
-| Autenticação do MCP (401, rate limit, redaction, anti-rebinding) | ✔ | ✔ | ✘ | OAuth 2.0 pendente (risco documentado) | ✘ |
-| Implantação HTTPS + conector no Claude Web | ✘ | ✘ | ✘ | **BLOCKED_CLOUD_RUNTIME** (decisão de provedor) | ✘ |
+| Autenticação do MCP (401, rate limit, redaction, anti-rebinding) | ✔ | ✔ | ✔ | | ✘ |
+| OAuth 2.1 para o conector do Claude Web (DCR + PKCE + consentimento) | ✔ | ✔ fluxo completo em teste de integração | ✘ | aguarda deploy e conexão do conector | ✘ |
+| Implantação HTTPS do runtime | ✔ | ✔ | ✔ Render, 31/07/2026 | | ✘ |
+| Conector no Claude Web | ✔ (OAuth pronto) | ✘ | ✘ | aguarda nova tentativa de conexão | ✘ |
 | Links restritos reais no chat do Fable | ✘ (mock testado) | ✘ | ✘ | depende de 4–6 | ✘ |
 | E2E fictício (mock_apol) RECEIVED→CLOSED | ✔ | ✔ (teste + demo executável) | — | | ✘ |
 | Teste real do APOL_ASSISTED_UPLOAD com material autorizado | ✘ | ✘ | — | aguarda implantação + material de teste de Guilherme | ✘ |
@@ -42,12 +44,14 @@ arquitetural.
 | Sem segredos/dados reais no Git | ✔ | ✔ (scan + testes) | — | | ✘ |
 | Sem assinatura/protocolo automático | ✔ (hard stop) | ✔ | — | | ✘ |
 
-## Resumo
+## Resumo (31/07/2026)
 
-- **Implementado e testado nesta entrega**: núcleo completo do fluxo com 70
-  testes aprovados e demo e2e executável.
-- **Nada está DEPLOYED**: a implantação exige as decisões/aprovações de
-  Guilherme listadas em `docs/BLOCKERS_AND_GAPS.md` e o roteiro de
-  `docs/DEPLOYMENT_GUIDE.md`.
-- **Bloqueios estruturais honestos**: timbre (DOCX ausentes), dados oficiais
-  não confirmados, Supabase/Drive/host não criados, OAuth pendente.
+- **Infraestrutura no ar**: runtime HTTPS no Render, Supabase conectado e
+  schema conferido, Drive dedicado acessível — os três verificados pelo log
+  de arranque do serviço.
+- **134 testes aprovados**, incluindo o fluxo OAuth completo e a demo e2e
+  fictícia.
+- **Falta para o ensaio**: conectar o conector no Claude Web.
+- **Falta para peça real**: timbre canônico (5 DOCX ausentes), confirmação
+  dos dados oficiais e revalidação das fontes jurídicas — todos dependem de
+  Guilherme, conforme `docs/BLOCKERS_AND_GAPS.md`.

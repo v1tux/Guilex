@@ -135,8 +135,30 @@ def main() -> None:
     runtime_dir.mkdir(parents=True, exist_ok=True)
     store = build_store(runtime_dir)
     drive = build_drive(runtime_dir)
+
+    # OAuth 2.1: exigido pelo conector do Claude Web (o cliente registra-se
+    # dinamicamente e faz authorization code com PKCE). Sem a URL pública,
+    # o serviço aceita apenas o token estático.
+    public_url = _configured("FABLE_MCP_PUBLIC_URL")
+    oauth_provider = None
+    if public_url:
+        from fable_eixo.security.oauth import FableOAuthProvider
+        oauth_provider = FableOAuthProvider(
+            store,
+            os.environ.get("FABLE_MCP_AUTH_TOKEN", ""),
+            os.environ.get("LEGAL_OWNER_EMAIL", ""),
+            public_url,
+        )
+        print(f"[fable] OAuth habilitado para o conector do Claude Web "
+              f"({public_url})")
+    else:
+        print("[fable] AVISO: FABLE_MCP_PUBLIC_URL não configurada — o "
+              "conector do Claude Web não conseguirá autenticar (só o "
+              "token estático funciona).", file=sys.stderr)
     service = CaseService(store, drive, runtime_dir / "work")
-    app = create_app(FableTools(service), auth)
+    app = create_app(FableTools(service), auth,
+                     oauth_provider=oauth_provider,
+                     public_url=public_url or None)
 
     import uvicorn
     uvicorn.run(

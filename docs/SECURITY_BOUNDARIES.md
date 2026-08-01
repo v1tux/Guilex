@@ -14,13 +14,23 @@ Data: 31/07/2026. Complementa `docs/ARCHITECTURE_DECISION.md` e
 
 ## 2. Autenticação e autorização
 
-- **Remote MCP (piloto)**: bearer token temporário (≥32 bytes aleatórios),
-  verificado por comparação de tempo constante (`hmac.compare_digest`).
-  **Risco documentado**: token estático é inferior a OAuth 2.0 — mitigação:
-  duração curta, rotação a cada sessão de teste, escopo único, HTTPS
-  obrigatório, rate limit e auditoria. **Alvo**: OAuth 2.0 do conector
-  (suportado pelo SDK `mcp` v2 via `token_verifier`/authorization server)
-  antes de qualquer caso real.
+- **Remote MCP — OAuth 2.1 (implementado)**: o conector do Claude Web exige
+  descoberta de metadados, registro dinâmico de cliente (RFC 7591) e
+  authorization code com PKCE. O provedor está em
+  `src/fable_eixo/security/oauth.py`; o SDK do MCP expõe os endpoints e
+  valida o PKCE.
+  - **Consentimento humano**: a tela `/consent` exige o token do serviço
+    (que só Guilherme possui) antes de emitir qualquer código. O token não
+    é gravado no navegador nem enviado ao Claude.
+  - **Códigos de uso único** com validade de 5 min; access token de 1 h;
+    refresh token rotacionado a cada uso (o antigo é invalidado).
+  - **Estado persistido** no Supabase: a hibernação do provedor cloud não
+    quebra o conector já autorizado.
+- **Token estático**: continua válido para scripts e testes do próprio
+  operador, com comparação em tempo constante (`hmac.compare_digest`).
+  Risco residual aceito no piloto: quem obtiver esse token consegue tanto
+  chamar as ferramentas quanto aprovar o consentimento OAuth — por isso ele
+  deve ser tratado como senha e rotacionado ao fim do piloto.
 - **Papéis**: `LEGAL_OWNER` (Guilherme — único que aprova juridicamente,
   libera assinatura e registra decisão final) e `SYSTEM_ADMIN`
   (administração técnica, sem poder de aprovação jurídica). Papéis definidos
