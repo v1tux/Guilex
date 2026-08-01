@@ -18,7 +18,14 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
-from fable_eixo.integrations.google_drive.client import LocalMockDrive  # noqa: E402
+from fable_eixo.integrations.google_drive.client import (  # noqa: E402
+    GoogleDriveClient,
+    LocalMockDrive,
+)
+from fable_eixo.integrations.google_drive.credentials import (  # noqa: E402
+    OAuthUserCredentials,
+    ServiceAccountCredentials,
+)
 from fable_eixo.integrations.supabase.store import SupabaseCaseStore  # noqa: E402
 from fable_eixo.jobs.store import CaseStore  # noqa: E402
 from fable_eixo.remote_mcp.server import create_app  # noqa: E402
@@ -72,6 +79,45 @@ def build_store(runtime_dir: Path):
     return CaseStore(runtime_dir / "fable.sqlite3")
 
 
+def build_drive(runtime_dir: Path):
+    """Drive dedicado quando configurado; mock local caso contrário.
+
+    Ordem: conta de serviço (acesso limitado ao que for compartilhado com
+    ela) e, como alternativa, OAuth de usuário — necessário quando a conta
+    pessoal recusa gravação por cota da conta de serviço.
+    """
+    root_folder = _configured("GOOGLE_DRIVE_ROOT_FOLDER_ID")
+    credentials_ref = _configured("GOOGLE_DRIVE_CREDENTIALS_REF")
+    oauth_client_id = _configured("GOOGLE_OAUTH_CLIENT_ID")
+
+    if root_folder and (credentials_ref or oauth_client_id):
+        try:
+            if credentials_ref:
+                credentials = ServiceAccountCredentials.from_file(
+                    credentials_ref)
+                modo = "conta de serviço"
+            else:
+                credentials = OAuthUserCredentials(
+                    oauth_client_id,
+                    _configured("GOOGLE_OAUTH_CLIENT_SECRET"),
+                    _configured("GOOGLE_OAUTH_REFRESH_TOKEN"))
+                modo = "OAuth de usuário"
+            drive = GoogleDriveClient(credentials, root_folder)
+            print(f"[fable] Google Drive dedicado conectado ({modo}); "
+                  f"pasta raiz {root_folder}")
+            return drive
+        except Exception as exc:  # noqa: BLE001 — diagnóstico no log
+            print(f"[fable] ERRO ao configurar o Google Drive: {exc}",
+                  file=sys.stderr)
+            print("[fable] Caindo para armazenamento local simulado — os "
+                  "links de artefato NÃO serão reais.", file=sys.stderr)
+    else:
+        print("[fable] AVISO: Google Drive não configurado — armazenamento "
+              "local simulado. Links de artefato não são reais; não use "
+              "para caso real.", file=sys.stderr)
+    return LocalMockDrive(runtime_dir / "drive")
+
+
 def main() -> None:
     auth = Authenticator.from_env()
     if not auth.user_registry:
@@ -86,9 +132,7 @@ def main() -> None:
                                       REPO_ROOT / "runtime"))
     runtime_dir.mkdir(parents=True, exist_ok=True)
     store = build_store(runtime_dir)
-    # Em produção: GoogleDriveClient (credencial no gerenciador de segredos).
-    # Mock local até BLOCKED_DRIVE_DEDICATED ser resolvido.
-    drive = LocalMockDrive(runtime_dir / "drive")
+    drive = build_drive(runtime_dir)
     service = CaseService(store, drive, runtime_dir / "work")
     app = create_app(FableTools(service), auth)
 

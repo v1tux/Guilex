@@ -8,4 +8,6 @@ Pillow>=10.0           # HPND/PIL — inspeção de imagens e mocks de captura
 mcp>=2.0               # MIT — Remote MCP Server (streamable HTTP)
 pypdf>=4.0             # BSD — inspeção de integridade e páginas do PDF
 pytest>=8.0            # MIT — suíte de testes
-httpx>=0.27            # BSD — cliente HTTP (testes do servidor MCP)
+httpx>=0.27            # BSD — cliente HTTP (Supabase, Google Drive, testes)
+PyJWT>=2.8             # MIT — assinatura do JWT da conta de serviço Google
+cryptography>=42.0     # Apache-2.0/BSD — RS256 do JWT (backend do PyJWT)
