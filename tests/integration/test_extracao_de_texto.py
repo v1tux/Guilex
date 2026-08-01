@@ -17,9 +17,18 @@ from fable_eixo.remote_mcp.tools import FableTools
 
 
 def _pdf_com_texto(caminho, texto: str):
-    """PDF real com texto embutido, gerado via LibreOffice."""
+    """PDF real com texto embutido, gerado via LibreOffice.
+
+    Pula o teste onde o conversor não estiver disponível, em vez de falhar
+    por causa do ambiente.
+    """
+    import shutil
     import subprocess
+
     from docx import Document
+
+    if shutil.which("soffice") is None:
+        pytest.skip("LibreOffice indisponível para gerar PDF com texto")
 
     docx = caminho.with_suffix(".docx")
     doc = Document()
@@ -34,6 +43,8 @@ def _pdf_com_texto(caminho, texto: str):
     gerado = docx.with_suffix(".pdf")
     if gerado != caminho and gerado.exists():
         gerado.rename(caminho)
+    if not caminho.exists():
+        pytest.skip("conversão para PDF não produziu arquivo neste ambiente")
     return caminho
 
 
