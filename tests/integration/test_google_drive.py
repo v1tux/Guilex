@@ -72,6 +72,12 @@ class FakeDrive:
             raise AssertionError(
                 "cliente tentou alterar permissões — proibido")
 
+        if request.method == "GET" and "/files/" in request.url.path:
+            file_id = request.url.path.rsplit("/", 1)[-1]
+            if file_id not in self.files:
+                return httpx.Response(404, json={"message": "File not found"})
+            return httpx.Response(200, json=self.files[file_id])
+
         if request.method == "GET" and request.url.path.endswith("/files"):
             return httpx.Response(200, json={
                 "files": self._search(request.url.params.get("q", ""))})
@@ -270,6 +276,28 @@ def test_nunca_altera_permissoes(drive, fake_drive, tmp_path):
 
 
 # -- erros ------------------------------------------------------------------------
+
+def test_check_access_confirma_pasta_raiz(drive, fake_drive):
+    fake_drive.files[ROOT_ID] = {
+        "id": ROOT_ID, "name": "FABLE_EIXO", "parents": [],
+        "mimeType": "application/vnd.google-apps.folder"}
+    assert drive.check_access()["name"] == "FABLE_EIXO"
+
+
+def test_pasta_nao_compartilhada_orienta_compartilhamento(drive):
+    """404 na pasta raiz quase sempre significa que ela não foi
+    compartilhada com a conta de serviço."""
+    with pytest.raises(DriveError, match="compartilhe a pasta"):
+        drive.check_access()
+
+
+def test_id_de_arquivo_em_vez_de_pasta_e_detectado(drive, fake_drive):
+    fake_drive.files[ROOT_ID] = {
+        "id": ROOT_ID, "name": "planilha.xlsx", "parents": [],
+        "mimeType": "application/vnd.google-apps.spreadsheet"}
+    with pytest.raises(DriveError, match="não é uma pasta"):
+        drive.check_access()
+
 
 def test_pasta_raiz_ausente_falha_na_construcao(sa_credentials):
     with pytest.raises(DriveError, match="ROOT_FOLDER_ID"):

@@ -99,9 +99,17 @@ def test_sem_credencial_usa_drive_simulado(entrypoint, monkeypatch, tmp_path,
     assert "não são reais" in capsys.readouterr().err
 
 
+def _stub_drive_access(entrypoint, monkeypatch):
+    """Evita chamada de rede na verificação de arranque do Drive."""
+    monkeypatch.setattr(entrypoint.GoogleDriveClient, "check_access",
+                        lambda self: {"id": "pasta-ficticia",
+                                      "name": "FABLE_EIXO"})
+
+
 def test_conta_de_servico_configurada_usa_drive_real(entrypoint, monkeypatch,
                                                      tmp_path, rsa_private):
     _clear_drive_env(monkeypatch)
+    _stub_drive_access(entrypoint, monkeypatch)
     credencial = tmp_path / "sa.json"
     credencial.write_text(json.dumps({
         "client_email": "fable@projeto-ficticio.iam.gserviceaccount.com",
@@ -117,6 +125,7 @@ def test_conta_de_servico_configurada_usa_drive_real(entrypoint, monkeypatch,
 def test_oauth_de_usuario_configurado_usa_drive_real(entrypoint, monkeypatch,
                                                      tmp_path):
     _clear_drive_env(monkeypatch)
+    _stub_drive_access(entrypoint, monkeypatch)
     monkeypatch.setenv("GOOGLE_DRIVE_ROOT_FOLDER_ID", "pasta-ficticia")
     monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "id-ficticio")
     monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "segredo-ficticio")
@@ -139,3 +148,29 @@ def test_credencial_invalida_nao_derruba_o_servico(entrypoint, monkeypatch,
     from fable_eixo.integrations.google_drive.client import LocalMockDrive
     assert isinstance(drive, LocalMockDrive)
     assert "ERRO ao configurar o Google Drive" in capsys.readouterr().err
+
+
+def test_pasta_inacessivel_avisa_e_nao_derruba(entrypoint, monkeypatch,
+                                               tmp_path, rsa_private, capsys):
+    """Se a pasta não estiver compartilhada, o serviço sobe avisando que os
+    links não serão reais — em vez de falhar só no meio de um caso."""
+    _clear_drive_env(monkeypatch)
+    credencial = tmp_path / "sa.json"
+    credencial.write_text(json.dumps({
+        "client_email": "fable@projeto-ficticio.iam.gserviceaccount.com",
+        "private_key": rsa_private}))
+    monkeypatch.setenv("GOOGLE_DRIVE_ROOT_FOLDER_ID", "pasta-ficticia")
+    monkeypatch.setenv("GOOGLE_DRIVE_CREDENTIALS_REF", str(credencial))
+
+    from fable_eixo.integrations.google_drive.client import DriveError
+
+    def recusa(self):
+        raise DriveError("A pasta pasta-ficticia não está acessível.")
+
+    monkeypatch.setattr(entrypoint.GoogleDriveClient, "check_access", recusa)
+    drive = entrypoint.build_drive(tmp_path)
+    from fable_eixo.integrations.google_drive.client import LocalMockDrive
+    assert isinstance(drive, LocalMockDrive)
+    erro = capsys.readouterr().err
+    assert "não está acessível" in erro
+    assert "NÃO serão reais" in erro
