@@ -1,6 +1,7 @@
 """Teste da seleção de backend de persistência no entrypoint do runtime."""
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 
@@ -21,6 +22,18 @@ def _load_entrypoint():
 @pytest.fixture()
 def entrypoint():
     return _load_entrypoint()
+
+
+@pytest.fixture(scope="module")
+def rsa_private() -> str:
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric import rsa
+    key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    return key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    ).decode()
 
 
 def test_usa_supabase_quando_configurado(entrypoint, monkeypatch, tmp_path):
@@ -63,3 +76,66 @@ def test_aviso_de_store_efemero_e_exibido(entrypoint, monkeypatch, tmp_path,
     assert "EFÊMERO" in aviso
     assert "caso real" in aviso
     store.close()
+
+
+# -- seleção do armazenamento de binários -----------------------------------------
+
+DRIVE_VARS = ["GOOGLE_DRIVE_ROOT_FOLDER_ID", "GOOGLE_DRIVE_CREDENTIALS_REF",
+              "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET",
+              "GOOGLE_OAUTH_REFRESH_TOKEN"]
+
+
+def _clear_drive_env(monkeypatch):
+    for var in DRIVE_VARS:
+        monkeypatch.delenv(var, raising=False)
+
+
+def test_sem_credencial_usa_drive_simulado(entrypoint, monkeypatch, tmp_path,
+                                           capsys):
+    _clear_drive_env(monkeypatch)
+    drive = entrypoint.build_drive(tmp_path)
+    from fable_eixo.integrations.google_drive.client import LocalMockDrive
+    assert isinstance(drive, LocalMockDrive)
+    assert "não são reais" in capsys.readouterr().err
+
+
+def test_conta_de_servico_configurada_usa_drive_real(entrypoint, monkeypatch,
+                                                     tmp_path, rsa_private):
+    _clear_drive_env(monkeypatch)
+    credencial = tmp_path / "sa.json"
+    credencial.write_text(json.dumps({
+        "client_email": "fable@projeto-ficticio.iam.gserviceaccount.com",
+        "private_key": rsa_private}))
+    monkeypatch.setenv("GOOGLE_DRIVE_ROOT_FOLDER_ID", "pasta-ficticia")
+    monkeypatch.setenv("GOOGLE_DRIVE_CREDENTIALS_REF", str(credencial))
+    drive = entrypoint.build_drive(tmp_path)
+    from fable_eixo.integrations.google_drive.client import GoogleDriveClient
+    assert isinstance(drive, GoogleDriveClient)
+    drive.close()
+
+
+def test_oauth_de_usuario_configurado_usa_drive_real(entrypoint, monkeypatch,
+                                                     tmp_path):
+    _clear_drive_env(monkeypatch)
+    monkeypatch.setenv("GOOGLE_DRIVE_ROOT_FOLDER_ID", "pasta-ficticia")
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "id-ficticio")
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "segredo-ficticio")
+    monkeypatch.setenv("GOOGLE_OAUTH_REFRESH_TOKEN", "refresh-ficticio")
+    drive = entrypoint.build_drive(tmp_path)
+    from fable_eixo.integrations.google_drive.client import GoogleDriveClient
+    assert isinstance(drive, GoogleDriveClient)
+    drive.close()
+
+
+def test_credencial_invalida_nao_derruba_o_servico(entrypoint, monkeypatch,
+                                                   tmp_path, capsys):
+    """Falha de credencial precisa avisar alto e claro, mas o serviço deve
+    continuar de pé para que o operador consiga diagnosticar."""
+    _clear_drive_env(monkeypatch)
+    monkeypatch.setenv("GOOGLE_DRIVE_ROOT_FOLDER_ID", "pasta-ficticia")
+    monkeypatch.setenv("GOOGLE_DRIVE_CREDENTIALS_REF",
+                       str(tmp_path / "inexistente.json"))
+    drive = entrypoint.build_drive(tmp_path)
+    from fable_eixo.integrations.google_drive.client import LocalMockDrive
+    assert isinstance(drive, LocalMockDrive)
+    assert "ERRO ao configurar o Google Drive" in capsys.readouterr().err

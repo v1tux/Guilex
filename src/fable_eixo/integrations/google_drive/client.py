@@ -11,9 +11,13 @@ escopo mínimo (``drive.file``) restrita à pasta dedicada — pendente:
 from __future__ import annotations
 
 import abc
+import mimetypes
 import shutil
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Optional
+
+import httpx
 
 from ...evidence.hashing import sha256_file
 
@@ -95,19 +99,178 @@ class LocalMockDrive(DriveClient):
         return f"mockdrive://restricted/{file_id}"
 
 
-class GoogleDriveClient(DriveClient):  # pragma: no cover - requer credencial
-    """Adaptador real — implementação mínima documentada, dependente de
-    credencial configurada no gerenciador de segredos do provedor cloud.
-    Mantido como interface até BLOCKED_DRIVE_DEDICATED ser resolvido."""
+DRIVE_API = "https://www.googleapis.com/drive/v3"
+DRIVE_UPLOAD_API = "https://www.googleapis.com/upload/drive/v3"
+FOLDER_MIME = "application/vnd.google-apps.folder"
 
-    def __init__(self, credentials_ref: str, root_folder_id: str) -> None:
-        raise NotImplementedError(
-            "GoogleDriveClient requer credencial OAuth/conta de serviço "
-            "com escopo mínimo drive.file, configurada no provedor cloud "
-            "(ver docs/BLOCKERS_AND_GAPS.md item 6)."
+
+class DriveError(RuntimeError):
+    """Falha na API do Drive, com detalhe suficiente para diagnóstico."""
+
+
+class GoogleDriveClient(DriveClient):
+    """Armazenamento real no Drive dedicado.
+
+    Segurança:
+    - **nunca** altera permissões de arquivo (não chama ``permissions``):
+      os artefatos herdam o acesso restrito da pasta dedicada, e nenhum
+      link público permanente é criado;
+    - grava apenas dentro da pasta raiz configurada;
+    - deduplica por SHA-256 registrado em ``appProperties``, evitando
+      duplicar binários grandes a cada reprocessamento.
+    """
+
+    def __init__(self, credentials, root_folder_id: str,
+                 transport: Optional[httpx.BaseTransport] = None) -> None:
+        if not root_folder_id:
+            raise DriveError(
+                "GOOGLE_DRIVE_ROOT_FOLDER_ID não configurado (ID da pasta "
+                "FABLE_EIXO no Drive dedicado).")
+        self.credentials = credentials
+        self.root_folder_id = root_folder_id
+        self._client = httpx.Client(timeout=120, transport=transport)
+        self._folder_cache: dict[tuple[str, str], str] = {}
+
+    def close(self) -> None:
+        self._client.close()
+
+    # -- infraestrutura --------------------------------------------------------
+
+    def _headers(self, **extra: str) -> dict:
+        headers = {"Authorization": f"Bearer "
+                                    f"{self.credentials.access_token()}"}
+        headers.update(extra)
+        return headers
+
+    def _request(self, method: str, url: str, **kwargs) -> dict:
+        response = self._client.request(method, url, **kwargs)
+        if response.status_code >= 400:
+            detail = response.text[:300]
+            if "storageQuotaExceeded" in detail:
+                raise DriveError(
+                    "O Drive recusou a gravação por cota da conta de "
+                    "serviço (limitação conhecida em contas pessoais). "
+                    "Configure o modo OAuth de usuário "
+                    "(GOOGLE_OAUTH_CLIENT_ID/SECRET/REFRESH_TOKEN) — ver "
+                    "docs/DEPLOYMENT_GUIDE.md, etapa B.")
+            raise DriveError(
+                f"Drive respondeu {response.status_code} em {method} "
+                f"{url.rsplit('/', 1)[-1]}: {detail}")
+        return response.json() if response.content else {}
+
+    # -- pastas -----------------------------------------------------------------
+
+    def _find_child(self, parent_id: str, name: str) -> Optional[str]:
+        cached = self._folder_cache.get((parent_id, name))
+        if cached:
+            return cached
+        escaped = name.replace("'", "\\'")
+        query = (f"'{parent_id}' in parents and name = '{escaped}' and "
+                 f"mimeType = '{FOLDER_MIME}' and trashed = false")
+        data = self._request(
+            "GET", f"{DRIVE_API}/files",
+            headers=self._headers(),
+            params={"q": query, "fields": "files(id,name)",
+                    "supportsAllDrives": "true",
+                    "includeItemsFromAllDrives": "true"})
+        files = data.get("files") or []
+        if not files:
+            return None
+        self._folder_cache[(parent_id, name)] = files[0]["id"]
+        return files[0]["id"]
+
+    def _ensure_folder(self, parent_id: str, name: str) -> str:
+        existing = self._find_child(parent_id, name)
+        if existing:
+            return existing
+        created = self._request(
+            "POST", f"{DRIVE_API}/files",
+            headers=self._headers(**{"Content-Type": "application/json"}),
+            params={"fields": "id", "supportsAllDrives": "true"},
+            json={"name": name, "mimeType": FOLDER_MIME,
+                  "parents": [parent_id]})
+        self._folder_cache[(parent_id, name)] = created["id"]
+        return created["id"]
+
+    def ensure_case_folders(self, case_id: str) -> str:
+        processing = self._ensure_folder(self.root_folder_id,
+                                         "01_EM_PROCESSAMENTO")
+        case_folder = self._ensure_folder(processing, case_id)
+        for sub in CASE_SUBFOLDERS:
+            self._ensure_folder(case_folder, sub)
+        return case_folder
+
+    # -- arquivos ------------------------------------------------------------------
+
+    def store_file(self, case_id: str, subfolder: str,
+                   local_path: str | Path) -> StoredFile:
+        src = Path(local_path)
+        if not src.exists():
+            raise DriveError(f"Arquivo inexistente: {src}")
+        digest = sha256_file(src)
+        case_folder = self.ensure_case_folders(case_id)
+        folder_id = self._ensure_folder(case_folder, subfolder)
+
+        existing = self._find_file(folder_id, src.name)
+        if existing and (existing.get("appProperties") or {}).get(
+                "sha256") == digest:
+            # mesmo conteúdo já enviado: não duplica binário
+            return self._stored(existing, digest, src, folder_id)
+
+        metadata = {
+            "name": src.name,
+            "parents": [folder_id],
+            "appProperties": {"sha256": digest, "case_id": case_id},
+        }
+        created = self._request(
+            "POST", f"{DRIVE_API}/files",
+            headers=self._headers(**{"Content-Type": "application/json"}),
+            params={"fields": "id", "supportsAllDrives": "true"},
+            json=metadata)
+        file_id = created["id"]
+        uploaded = self._request(
+            "PATCH", f"{DRIVE_UPLOAD_API}/files/{file_id}",
+            headers=self._headers(**{
+                "Content-Type": _mime_for(src)}),
+            params={"uploadType": "media",
+                    "fields": "id,name,size,webViewLink,appProperties",
+                    "supportsAllDrives": "true"},
+            content=src.read_bytes())
+        return self._stored(uploaded, digest, src, folder_id)
+
+    def _find_file(self, folder_id: str, name: str) -> Optional[dict]:
+        escaped = name.replace("'", "\\'")
+        query = (f"'{folder_id}' in parents and name = '{escaped}' and "
+                 f"trashed = false")
+        data = self._request(
+            "GET", f"{DRIVE_API}/files",
+            headers=self._headers(),
+            params={"q": query,
+                    "fields": "files(id,name,size,webViewLink,appProperties)",
+                    "supportsAllDrives": "true",
+                    "includeItemsFromAllDrives": "true"})
+        files = data.get("files") or []
+        return files[0] if files else None
+
+    def _stored(self, file_data: dict, digest: str, src: Path,
+                folder_id: str) -> StoredFile:
+        file_id = file_data["id"]
+        return StoredFile(
+            logical_path=f"{folder_id}/{src.name}",
+            file_id=file_id,
+            sha256=digest,
+            size_bytes=int(file_data.get("size") or src.stat().st_size),
+            restricted_link=(file_data.get("webViewLink")
+                             or self.get_restricted_link(file_id)),
+            link_is_real=True,
         )
 
-    def ensure_case_folders(self, case_id: str) -> str: ...
-    def store_file(self, case_id: str, subfolder: str,
-                   local_path: str | Path) -> StoredFile: ...
-    def get_restricted_link(self, file_id: str) -> str: ...
+    def get_restricted_link(self, file_id: str) -> str:
+        """Link de visualização. O acesso continua restrito a quem já tem
+        permissão na pasta — nenhuma permissão é criada por este cliente."""
+        return f"https://drive.google.com/file/d/{file_id}/view"
+
+
+def _mime_for(path: Path) -> str:
+    guessed, _ = mimetypes.guess_type(str(path))
+    return guessed or "application/octet-stream"

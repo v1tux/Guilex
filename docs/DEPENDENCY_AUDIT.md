@@ -13,7 +13,9 @@ necessidade real. Nenhuma dependência paga foi adicionada.
 | mcp (SDK Python) | ≥2.0 | MIT | sim | Remote MCP streamable HTTP + token verifier (requisito 18) | nenhum (o servidor é nosso) |
 | pypdf | ≥4.0 | BSD-3 | sim | integridade e contagem de páginas do PDF (requisito 15.1) | nenhum |
 | pytest | ≥8.0 | MIT | sim | suíte de testes obrigatória (requisito 20) | nenhum |
-| httpx | ≥0.27 | BSD-3 | sim | testes do servidor MCP (cliente ASGI) | nenhum |
+| httpx | ≥0.27 | BSD-3 | sim | cliente HTTP do Supabase e do Google Drive; testes | apenas aos serviços configurados pelo próprio usuário |
+| PyJWT | ≥2.8 | MIT | sim | assina o JWT da conta de serviço Google (fluxo jwt-bearer) | nenhum (assinatura local) |
+| cryptography | ≥42 | Apache-2.0/BSD | sim | backend RS256 do PyJWT | nenhum |
 | LibreOffice headless | sistema | MPL-2.0 | sim | conversão DOCX→PDF (1ª opção da seção 14) | nenhum (processo local) |
 | Playwright | fase futura | Apache-2.0 | sim | capturas reais de páginas públicas no runtime cloud | acessa apenas fontes públicas autorizadas |
 

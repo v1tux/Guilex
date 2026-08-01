@@ -31,7 +31,7 @@ arquitetural.
 | Política de assinatura/aprovação (§16, versões preservadas) | ✔ | ✔ | ✘ | | ✘ |
 | Supabase separado (migrations + RLS + seed fictício) | ✔ (SQL) | ✘ (sem instância) | ✔ aplicado pelo usuário em 31/07/2026 | | ✘ |
 | Adaptador de persistência Supabase (`SupabaseCaseStore`) | ✔ | ✔ contra PostgREST emulado; **não** contra instância real | ◐ implantado, verificação pelo log de arranque | | ✘ |
-| Drive dedicado (estrutura FABLE_EIXO, versionamento por hash) | ✔ (contrato + mock) | ✔ (mock) | ✘ | BLOCKED_DRIVE_DEDICATED | ✘ |
+| Drive dedicado — cliente real (conta de serviço ou OAuth de usuário) | ✔ | ✔ contra API do Drive emulada; **não** contra o Drive real | ✘ | aguarda credencial de Guilherme | ✘ |
 | Remote MCP (15 ferramentas, anotações leitura/escrita) | ✔ | ✔ | ✘ | | ✘ |
 | Autenticação do MCP (401, rate limit, redaction, anti-rebinding) | ✔ | ✔ | ✘ | OAuth 2.0 pendente (risco documentado) | ✘ |
 | Implantação HTTPS + conector no Claude Web | ✘ | ✘ | ✘ | **BLOCKED_CLOUD_RUNTIME** (decisão de provedor) | ✘ |

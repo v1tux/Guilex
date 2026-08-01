@@ -22,15 +22,46 @@ real pelo Fable. Pré-requisito: PR revisado e mergeado.
    `[fable] Supabase conectado e schema conferido`. Se aparecer aviso de
    tabelas ausentes ou erro de conexão, revise os passos 2, 3 e 6.
 
-## Etapa B — Google Drive dedicado (≈15 min)
+## Etapa B — Google Drive dedicado (≈20 min)
 
-1. Criar a pasta raiz `FABLE_EIXO/` no Drive dedicado (subpastas conforme
-   `src/fable_eixo/integrations/google_drive/client.py::FOLDER_LAYOUT`);
-2. Criar credencial de conta de serviço/OAuth no Google Cloud com escopo
-   mínimo `https://www.googleapis.com/auth/drive.file`;
-3. Compartilhar apenas `FABLE_EIXO/` com a conta de serviço;
-4. Registrar o ID da pasta raiz e a referência da credencial nos segredos do
-   provedor.
+O runtime cria sozinho a árvore de subpastas de cada caso; basta a pasta
+raiz existir.
+
+### Modo 1 — conta de serviço (preferido)
+
+A conta de serviço enxerga **apenas o que for compartilhado com ela**, então
+compartilhar somente `FABLE_EIXO/` já limita o acesso àquela pasta.
+
+1. No Drive dedicado, criar a pasta `FABLE_EIXO` e copiar o ID da URL
+   (trecho após `/folders/`);
+2. No Google Cloud Console: criar projeto → ativar **Google Drive API** →
+   **Credenciais → Conta de serviço** → **Chaves → Adicionar chave → JSON**;
+3. Compartilhar a pasta `FABLE_EIXO` com o e-mail da conta de serviço
+   (`...iam.gserviceaccount.com`), permissão **Editor**;
+4. No provedor cloud: subir o JSON como **Secret File** e apontar
+   `GOOGLE_DRIVE_CREDENTIALS_REF` para o caminho montado
+   (no Render: `/etc/secrets/<nome-do-arquivo>.json`);
+   preencher `GOOGLE_DRIVE_ROOT_FOLDER_ID` com o ID do passo 1.
+
+### Modo 2 — OAuth de usuário (alternativa)
+
+Contas pessoais podem recusar a gravação da conta de serviço com
+`storageQuotaExceeded`. O runtime detecta isso e orienta a troca. Nesse caso:
+
+1. Criar credencial **OAuth 2.0 (aplicativo para computador)** no Google
+   Cloud Console;
+2. Obter um refresh token com escopo do Drive (pelo OAuth Playground, no
+   navegador, usando as próprias credenciais);
+3. Preencher `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` e
+   `GOOGLE_OAUTH_REFRESH_TOKEN`, deixando `GOOGLE_DRIVE_CREDENTIALS_REF`
+   vazio.
+
+### Verificação
+
+Após o deploy, o log deve trazer
+`[fable] Google Drive dedicado conectado (<modo>); pasta raiz <id>`.
+Sem credencial válida, o runtime avisa que os links de artefato **não são
+reais** e segue com armazenamento simulado — nunca falha em silêncio.
 
 ## Etapa C — Runtime cloud
 
