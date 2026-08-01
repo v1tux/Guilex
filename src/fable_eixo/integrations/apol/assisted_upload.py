@@ -97,9 +97,11 @@ class ApolAssistedUploadAdapter(ApolAdapter):
     mode = "APOL_ASSISTED_UPLOAD"
     enabled = True
 
-    def __init__(self, store: CaseStore, intake_root: str | Path) -> None:
+    def __init__(self, store: CaseStore, intake_root: str | Path,
+                 drive=None) -> None:
         self.store = store
         self.intake_root = Path(intake_root)
+        self.drive = drive
 
     # -- criação da solicitação -------------------------------------------------
 
@@ -201,6 +203,59 @@ class ApolAssistedUploadAdapter(ApolAdapter):
         self._mark_item(case_id, item_id, ChecklistItemStatus.RECEBIDO,
                         evidence_id=evidence.evidence_id)
         return evidence, None
+
+    # -- materiais enviados ao Drive -------------------------------------------------
+
+    def list_uploaded_files(self, case_id: str) -> list[dict]:
+        """Lista o que Guilherme já enviou à pasta do caso no Drive.
+
+        É assim que o modo assistido funciona de verdade: os arquivos não
+        chegam por caminho local, chegam à pasta restrita do Drive.
+        """
+        if self.drive is None:
+            return []
+        arquivos = self.drive.list_files(case_id, "01_apol")
+        return [
+            {"drive_file_id": f.file_id, "name": f.name,
+             "mime_type": f.mime_type, "size_bytes": f.size_bytes}
+            for f in arquivos
+        ]
+
+    def validate_drive_file(
+        self,
+        case_id: str,
+        item_id: str,
+        drive_file_id: str,
+        declared_origin: MaterialClass,
+        description: str = "",
+    ) -> tuple[Optional[EvidenceItem], Optional[str]]:
+        """Baixa o arquivo da pasta do caso e aplica a mesma validação do
+        upload local, registrando o vínculo com o Drive."""
+        if self.drive is None:
+            return None, ("Drive dedicado não configurado — não é possível "
+                          "ler os materiais enviados.")
+        arquivos = {f.file_id: f for f in
+                    self.drive.list_files(case_id, "01_apol")}
+        remoto = arquivos.get(drive_file_id)
+        if remoto is None:
+            return None, (f"Arquivo {drive_file_id} não está na pasta do "
+                          "caso. Envie-o para a subpasta 01_apol.")
+        destino = self.intake_root / case_id / "01_apol"
+        destino.mkdir(parents=True, exist_ok=True)
+        local = destino / remoto.name
+        try:
+            local.write_bytes(self.drive.download(drive_file_id))
+        except Exception as exc:  # noqa: BLE001 — vira recusa explicada
+            return None, f"Falha ao baixar do Drive: {exc}"
+        evidence, refusal = self.validate_uploaded_file(
+            case_id, item_id, local, declared_origin, description)
+        if evidence is not None and not evidence.null_reasons.get("drive"):
+            registro = evidence.model_dump(mode="json")
+            registro["storage_path"] = str(local)
+            registro.setdefault("null_reasons", {})
+            self.store.put_record(case_id, "evidence",
+                                  evidence.evidence_id, registro)
+        return evidence, refusal
 
     # -- status --------------------------------------------------------------------
 

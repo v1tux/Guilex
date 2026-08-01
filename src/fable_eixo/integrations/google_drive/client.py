@@ -45,6 +45,16 @@ class StoredFile:
     link_is_real: bool
 
 
+@dataclass
+class RemoteFile:
+    """Arquivo encontrado na pasta do caso (enviado por Guilherme)."""
+
+    file_id: str
+    name: str
+    mime_type: str
+    size_bytes: int
+
+
 class DriveClient(abc.ABC):
     @abc.abstractmethod
     def ensure_case_folders(self, case_id: str) -> str: ...
@@ -55,6 +65,13 @@ class DriveClient(abc.ABC):
 
     @abc.abstractmethod
     def get_restricted_link(self, file_id: str) -> str: ...
+
+    @abc.abstractmethod
+    def list_files(self, case_id: str,
+                   subfolder: str) -> list[RemoteFile]: ...
+
+    @abc.abstractmethod
+    def download(self, file_id: str) -> bytes: ...
 
 
 class LocalMockDrive(DriveClient):
@@ -97,6 +114,29 @@ class LocalMockDrive(DriveClient):
         # Claramente um mock: o adaptador real devolverá link restrito do
         # Drive (permissão por usuário, nunca público permanente).
         return f"mockdrive://restricted/{file_id}"
+
+    def list_files(self, case_id: str, subfolder: str) -> list[RemoteFile]:
+        folder = (self.root / "01_EM_PROCESSAMENTO" / case_id / subfolder)
+        if not folder.exists():
+            return []
+        arquivos = []
+        for p in sorted(folder.iterdir()):
+            if not p.is_file():
+                continue
+            mime, _ = mimetypes.guess_type(str(p))
+            arquivos.append(RemoteFile(
+                file_id=f"mockdrive-{sha256_file(p)[:16]}",
+                name=p.name,
+                mime_type=mime or "application/octet-stream",
+                size_bytes=p.stat().st_size))
+        return arquivos
+
+    def download(self, file_id: str) -> bytes:
+        for path in self.root.rglob("*"):
+            if path.is_file() and \
+                    f"mockdrive-{sha256_file(path)[:16]}" == file_id:
+                return path.read_bytes()
+        raise FileNotFoundError(f"Arquivo inexistente no mock: {file_id}")
 
 
 DRIVE_API = "https://www.googleapis.com/drive/v3"
@@ -293,6 +333,39 @@ class GoogleDriveClient(DriveClient):
         """Link de visualização. O acesso continua restrito a quem já tem
         permissão na pasta — nenhuma permissão é criada por este cliente."""
         return f"https://drive.google.com/file/d/{file_id}/view"
+
+    # -- leitura do que Guilherme enviou ---------------------------------------------
+
+    def list_files(self, case_id: str, subfolder: str) -> list[RemoteFile]:
+        """Lista o que foi enviado à pasta do caso (modo assistido)."""
+        case_folder = self.ensure_case_folders(case_id)
+        folder_id = self._ensure_folder(case_folder, subfolder)
+        data = self._request(
+            "GET", f"{DRIVE_API}/files",
+            headers=self._headers(),
+            params={"q": f"'{folder_id}' in parents and trashed = false",
+                    "fields": "files(id,name,mimeType,size)",
+                    "orderBy": "name",
+                    "supportsAllDrives": "true",
+                    "includeItemsFromAllDrives": "true"})
+        return [
+            RemoteFile(file_id=f["id"], name=f["name"],
+                       mime_type=f.get("mimeType", ""),
+                       size_bytes=int(f.get("size") or 0))
+            for f in (data.get("files") or [])
+            if f.get("mimeType") != FOLDER_MIME
+        ]
+
+    def download(self, file_id: str) -> bytes:
+        response = self._client.get(
+            f"{DRIVE_API}/files/{file_id}",
+            headers=self._headers(),
+            params={"alt": "media", "supportsAllDrives": "true"})
+        if response.status_code >= 400:
+            raise DriveError(
+                f"Falha ao baixar {file_id} do Drive "
+                f"({response.status_code}): {response.text[:200]}")
+        return response.content
 
 
 def _mime_for(path: Path) -> str:

@@ -70,10 +70,18 @@ def build_mcp_server(tools: FableTools, get_context,
         """[escrita] Cria a pasta de intake e a checklist do modo assistido."""
         return tools.apol_create_upload_request(ctx(), case_id)
 
+    @make("apol_list_uploaded_files", None)
+    def apol_list_uploaded_files(case_id: str) -> dict:
+        """[leitura] Lista os materiais que Guilherme enviou à pasta do caso."""
+        return tools.apol_list_uploaded_files(ctx(), case_id)
+
     @make("apol_validate_uploaded_materials", None)
     def apol_validate_uploaded_materials(case_id: str,
                                          uploads: list[dict]) -> dict:
-        """[escrita] Valida integridade/MIME/tamanho e registra evidências."""
+        """[escrita] Valida integridade/MIME/tamanho e registra evidências.
+
+        Cada item: {item_id, drive_file_id, declared_origin, description?}.
+        """
         return tools.apol_validate_uploaded_materials(ctx(), case_id, uploads)
 
     @make("apol_get_collection_status", None)
@@ -96,6 +104,16 @@ def build_mcp_server(tools: FableTools, get_context,
     def job_get_status(job_id: str) -> dict:
         """[leitura] Status/checkpoint de um job (ferramentas longas)."""
         return tools.job_get_status(ctx(), job_id)
+
+    @make("case_register_facts", None)
+    def case_register_facts(case_id: str, facts: list[dict]) -> dict:
+        """[escrita] Registra fatos apurados, cada um ligado às suas provas.
+
+        Item: {fact_id, statement, fact_type, essential?, evidence_refs[],
+        pending_reason?, approved_as_pending_by?}. Fato que cite prova
+        inexistente é recusado.
+        """
+        return tools.case_register_facts(ctx(), case_id, facts)
 
     @make("case_get_evidence_dossier", None)
     def case_get_evidence_dossier(case_id: str) -> dict:
