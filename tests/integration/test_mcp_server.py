@@ -132,3 +132,48 @@ def test_ferramentas_de_leitura_e_escrita_declaradas():
 @pytest.fixture()
 def anyio_backend():
     return "asyncio"
+
+
+# -- descoberta dos valores aceitos -------------------------------------------------
+
+@pytest.mark.anyio
+async def test_schema_mostra_os_valores_aceitos_de_origem(app):
+    """O Fable travou tentando adivinhar declared_origin. O schema precisa
+    trazer o enum, para que ele nunca precise chutar."""
+    async with running_client(app) as client:
+        await client.post("/mcp", json=_rpc("initialize", INIT_PARAMS),
+                          headers={**MCP_HEADERS, **AUTH})
+        resp = await client.post("/mcp", json=_rpc("tools/list", id_=2),
+                                 headers={**MCP_HEADERS, **AUTH})
+    ferramentas = {t["name"]: t for t in resp.json()["result"]["tools"]}
+    schema = json.dumps(ferramentas["apol_validate_uploaded_materials"])
+    for valor in ("APOL_USER_EXPORT", "APOL_SCREENSHOT",
+                  "INPI_PUBLIC_SOURCE", "USER_DECLARATION"):
+        assert valor in schema, f"{valor} ausente do schema"
+
+
+@pytest.mark.anyio
+async def test_schema_mostra_os_tipos_de_fato(app):
+    async with running_client(app) as client:
+        await client.post("/mcp", json=_rpc("initialize", INIT_PARAMS),
+                          headers={**MCP_HEADERS, **AUTH})
+        resp = await client.post("/mcp", json=_rpc("tools/list", id_=2),
+                                 headers={**MCP_HEADERS, **AUTH})
+    ferramentas = {t["name"]: t for t in resp.json()["result"]["tools"]}
+    schema = json.dumps(ferramentas["case_register_facts"])
+    for valor in ("FATO_COMPROVADO", "ALEGACAO_OPOENTE", "PENDENCIA"):
+        assert valor in schema
+
+
+def test_origem_invalida_lista_os_valores_aceitos(service, owner_ctx,
+                                                  fict_intake):
+    """Mesmo se algum cliente enviar valor errado, a recusa precisa ensinar
+    o certo — em vez do 'not a valid MaterialClass' cru."""
+    tools = FableTools(service)
+    case_id = tools.fable_create_case(owner_ctx, fict_intake)["case_id"]
+    resposta = tools.apol_validate_uploaded_materials(owner_ctx, case_id, [{
+        "item_id": "peticao_oposicao", "drive_file_id": "x",
+        "declared_origin": "GOVERNMENT_PORTAL"}])
+    assert resposta["ok"] is False
+    assert "APOL_USER_EXPORT" in resposta["error"]["message"]
+    assert resposta["error"]["details"]["valores_aceitos"]

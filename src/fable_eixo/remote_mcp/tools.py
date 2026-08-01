@@ -10,8 +10,51 @@ from __future__ import annotations
 from dataclasses import asdict
 from typing import Optional
 
+from pydantic import BaseModel, Field
+
 from ..domain.errors import FableError
-from ..domain.schemas import MaterialClass
+from ..domain.schemas import FactType, MaterialClass
+
+
+class UploadDeclaration(BaseModel):
+    """Um material enviado à pasta do caso, com a origem declarada.
+
+    Tipado de propósito: assim o schema da ferramenta mostra ao Fable os
+    valores aceitos de ``declared_origin``, em vez de deixá-lo adivinhar.
+    """
+
+    item_id: str = Field(
+        description="Item da checklist ao qual o arquivo corresponde "
+                    "(ex.: peticao_oposicao, extrato_processo, "
+                    "rpi_notificacao)")
+    declared_origin: MaterialClass = Field(
+        description="Procedência do material, declarada por quem enviou")
+    drive_file_id: Optional[str] = Field(
+        default=None,
+        description="ID do arquivo na pasta do caso (via "
+                    "apol_list_uploaded_files) — caminho normal")
+    file_path: Optional[str] = Field(
+        default=None,
+        description="Caminho local; uso interno do runtime, não do Fable")
+    description: str = ""
+
+
+class FactDeclaration(BaseModel):
+    """Fato apurado pelo Fable, com as provas que o sustentam."""
+
+    fact_id: str = Field(description="Identificador estável, ex.: FACT-001")
+    statement: str = Field(description="O fato em uma frase")
+    fact_type: FactType = Field(
+        description="Natureza do fato — não confundir prova com alegação")
+    essential: bool = Field(
+        default=False,
+        description="Se a peça não se sustenta sem ele")
+    evidence_refs: list[str] = Field(
+        default_factory=list,
+        description="EVD-… que sustentam o fato; prova inexistente é "
+                    "recusada")
+    pending_reason: Optional[str] = None
+    approved_as_pending_by: Optional[str] = None
 from ..integrations.apol.cloud_browser import ApolCloudBrowserAdapter
 from ..security.auth import AuthContext
 from ..services.case_service import CaseService
@@ -94,21 +137,25 @@ class FableTools:
         """``uploads``: [{item_id, drive_file_id | file_path,
         declared_origin, description?}]"""
         results = []
-        for up in uploads:
+        for bruto in uploads:
+            up = bruto if isinstance(bruto, dict) else bruto.model_dump(
+                mode="json")
+            try:
+                origem = MaterialClass(up["declared_origin"])
+            except ValueError:
+                return _err(FableError(
+                    f"Origem declarada inválida: "
+                    f"{up.get('declared_origin')!r}. Valores aceitos: "
+                    f"{[m.value for m in MaterialClass]}",
+                    valores_aceitos=[m.value for m in MaterialClass]))
             if up.get("drive_file_id"):
                 evidence, refusal = self.service.apol.validate_drive_file(
-                    case_id,
-                    up["item_id"],
-                    up["drive_file_id"],
-                    MaterialClass(up["declared_origin"]),
+                    case_id, up["item_id"], up["drive_file_id"], origem,
                     up.get("description", ""),
                 )
             else:
                 evidence, refusal = self.service.apol.validate_uploaded_file(
-                    case_id,
-                    up["item_id"],
-                    up["file_path"],
-                    MaterialClass(up["declared_origin"]),
+                    case_id, up["item_id"], up["file_path"], origem,
                     up.get("description", ""),
                 )
             results.append({
@@ -160,10 +207,13 @@ class FableTools:
     # -- dossiê / draft / documentos ---------------------------------------------------
 
     def case_register_facts(self, ctx: AuthContext, case_id: str,
-                            facts: list[dict]) -> dict:
+                            facts: list) -> dict:
         """Registra os fatos apurados pelo Fable, vinculando-os às provas."""
+        normalizados = [f if isinstance(f, dict)
+                        else f.model_dump(mode="json", exclude_none=True)
+                        for f in facts]
         try:
-            return _ok(**self.service.register_facts(case_id, facts))
+            return _ok(**self.service.register_facts(case_id, normalizados))
         except FableError as exc:
             return _err(exc)
 
