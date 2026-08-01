@@ -29,7 +29,8 @@ arquitetural.
 | Validação determinística (§15.1) + gate BLOCKER/HIGH | ✔ | ✔ | ✘ | | ✘ |
 | Validação cognitiva (§15.2) | ✔ (prompts/checklist do Fable) | ✘ (exige conector) | ✘ | | ✘ |
 | Política de assinatura/aprovação (§16, versões preservadas) | ✔ | ✔ | ✘ | | ✘ |
-| Supabase separado (migrations + RLS + seed fictício) | ✔ (SQL) | ✘ (sem instância) | ✘ | BLOCKED_SUPABASE_PROJECT | ✘ |
+| Supabase separado (migrations + RLS + seed fictício) | ✔ (SQL) | ✘ (sem instância) | ✔ aplicado pelo usuário em 31/07/2026 | | ✘ |
+| Adaptador de persistência Supabase (`SupabaseCaseStore`) | ✔ | ✔ contra PostgREST emulado; **não** contra instância real | ◐ implantado, verificação pelo log de arranque | | ✘ |
 | Drive dedicado (estrutura FABLE_EIXO, versionamento por hash) | ✔ (contrato + mock) | ✔ (mock) | ✘ | BLOCKED_DRIVE_DEDICATED | ✘ |
 | Remote MCP (15 ferramentas, anotações leitura/escrita) | ✔ | ✔ | ✘ | | ✘ |
 | Autenticação do MCP (401, rate limit, redaction, anti-rebinding) | ✔ | ✔ | ✘ | OAuth 2.0 pendente (risco documentado) | ✘ |

@@ -19,11 +19,57 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "src"))
 
 from fable_eixo.integrations.google_drive.client import LocalMockDrive  # noqa: E402
+from fable_eixo.integrations.supabase.store import SupabaseCaseStore  # noqa: E402
 from fable_eixo.jobs.store import CaseStore  # noqa: E402
 from fable_eixo.remote_mcp.server import create_app  # noqa: E402
 from fable_eixo.remote_mcp.tools import FableTools  # noqa: E402
 from fable_eixo.security.auth import Authenticator  # noqa: E402
 from fable_eixo.services.case_service import CaseService  # noqa: E402
+
+PLACEHOLDER_VALUES = {"", "PENDENTE", "TODO", "CHANGEME"}
+
+
+def _configured(name: str) -> str:
+    """Valor de ambiente já configurado de verdade (ignora placeholders
+    usados no formulário de criação do provedor cloud)."""
+    value = os.environ.get(name, "").strip()
+    return "" if value.upper() in PLACEHOLDER_VALUES else value
+
+
+def build_store(runtime_dir: Path):
+    """Supabase quando configurado; store local (efêmero) caso contrário.
+
+    O aviso é explícito porque, em provedor com disco efêmero, o store
+    local perde os casos a cada reinício/hibernação.
+    """
+    url = _configured("SUPABASE_URL")
+    key = _configured("SUPABASE_SERVICE_ROLE_KEY")
+    if url and key:
+        store = SupabaseCaseStore(url, key)
+        try:
+            result = store.check_connectivity()
+        except Exception as exc:  # noqa: BLE001 — diagnóstico no log
+            print(f"[fable] ERRO ao conectar no Supabase: {exc}",
+                  file=sys.stderr)
+            print("[fable] Verifique SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY "
+                  "e se as migrations foram aplicadas.", file=sys.stderr)
+        else:
+            if result["missing_tables"]:
+                print(f"[fable] ATENÇÃO: tabelas ausentes no Supabase: "
+                      f"{result['missing_tables']}. Aplique as migrations "
+                      f"de supabase/migrations/.", file=sys.stderr)
+            else:
+                print("[fable] Supabase conectado e schema conferido")
+        print(f"[fable] Estado persistido no Supabase ({url})")
+        return store
+    print(
+        "[fable] AVISO: SUPABASE_URL/SUPABASE_SERVICE_ROLE_KEY não "
+        "configurados — usando store local EFÊMERO. Casos serão perdidos "
+        "no próximo reinício. Não use para caso real.",
+        file=sys.stderr,
+    )
+    runtime_dir.mkdir(parents=True, exist_ok=True)
+    return CaseStore(runtime_dir / "fable.sqlite3")
 
 
 def main() -> None:
@@ -39,9 +85,9 @@ def main() -> None:
     runtime_dir = Path(os.environ.get("FABLE_RUNTIME_DIR",
                                       REPO_ROOT / "runtime"))
     runtime_dir.mkdir(parents=True, exist_ok=True)
-    store = CaseStore(runtime_dir / "fable.sqlite3")
-    # Em produção: GoogleDriveClient (credencial no gerenciador de segredos)
-    # e Supabase como store. Mock local somente para desenvolvimento.
+    store = build_store(runtime_dir)
+    # Em produção: GoogleDriveClient (credencial no gerenciador de segredos).
+    # Mock local até BLOCKED_DRIVE_DEDICATED ser resolvido.
     drive = LocalMockDrive(runtime_dir / "drive")
     service = CaseService(store, drive, runtime_dir / "work")
     app = create_app(FableTools(service), auth)
