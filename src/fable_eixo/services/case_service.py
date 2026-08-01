@@ -61,7 +61,7 @@ class CaseService:
         self.work_root = Path(work_root)
         self.work_root.mkdir(parents=True, exist_ok=True)
         self.apol = ApolAssistedUploadAdapter(
-            store, self.work_root / "intake")
+            store, self.work_root / "intake", drive=drive)
         self.dossier = DossierBuilder(store)
         from ..documents.docx_builder import LETTERHEAD_STATUS_FILE
         from ..documents.office_config import OfficeConfig
@@ -112,6 +112,38 @@ class CaseService:
                 job_id=job_id,
                 summary="Checklist de coleta criada; aguardando uploads")
         return self.apol.create_collection_request(case_id, job_id)
+
+    # -- fatos do dossiê ---------------------------------------------------------
+
+    def register_facts(self, case_id: str, facts: list[dict]) -> dict:
+        """Registra os fatos apurados pelo Fable, exigindo que cada
+        referência de prova exista (§11: todo fato material aponta para
+        evidência, e toda evidência lista os fatos que sustenta)."""
+        from ..domain.schemas import Fact
+
+        conhecidas = {e["evidence_id"]
+                      for e in self.store.get_records(case_id, "evidence")}
+        registrados, recusados = [], []
+        for bruto in facts:
+            dados = dict(bruto, case_id=case_id)
+            try:
+                fato = Fact.model_validate(dados)
+            except Exception as exc:  # noqa: BLE001 — devolvido ao Fable
+                recusados.append({"fact": bruto.get("fact_id"),
+                                  "motivo": str(exc)[:200]})
+                continue
+            faltando = [r for r in fato.evidence_refs if r not in conhecidas]
+            if faltando:
+                recusados.append({
+                    "fact": fato.fact_id,
+                    "motivo": f"evidência inexistente: {faltando}"})
+                continue
+            self.dossier.add_fact(fato)
+            registrados.append(fato.fact_id)
+        pronto, pendentes = self.dossier.essential_facts_ready(case_id)
+        return {"registrados": registrados, "recusados": recusados,
+                "fatos_essenciais_prontos": pronto,
+                "pendencias": pendentes}
 
     # -- dossiê ---------------------------------------------------------------------
 

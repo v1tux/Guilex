@@ -21,8 +21,10 @@ TOOL_ANNOTATIONS: dict[str, dict] = {
     "fable_create_case": {"readOnlyHint": False},
     "fable_validate_intake": {"readOnlyHint": True},
     "apol_create_upload_request": {"readOnlyHint": False},
+    "apol_list_uploaded_files": {"readOnlyHint": True},
     "apol_validate_uploaded_materials": {"readOnlyHint": False},
     "apol_get_collection_status": {"readOnlyHint": True},
+    "case_register_facts": {"readOnlyHint": False},
     "apol_cloud_browser_start": {"readOnlyHint": False},
     "research_start": {"readOnlyHint": False},
     "job_get_status": {"readOnlyHint": True},
@@ -81,19 +83,34 @@ class FableTools:
         except FableError as exc:
             return _err(exc)
 
+    def apol_list_uploaded_files(self, ctx: AuthContext,
+                                 case_id: str) -> dict:
+        arquivos = self.service.apol.list_uploaded_files(case_id)
+        return _ok(files=arquivos, count=len(arquivos))
+
     def apol_validate_uploaded_materials(
         self, ctx: AuthContext, case_id: str, uploads: list[dict],
     ) -> dict:
-        """``uploads``: [{item_id, file_path, declared_origin, description?}]"""
+        """``uploads``: [{item_id, drive_file_id | file_path,
+        declared_origin, description?}]"""
         results = []
         for up in uploads:
-            evidence, refusal = self.service.apol.validate_uploaded_file(
-                case_id,
-                up["item_id"],
-                up["file_path"],
-                MaterialClass(up["declared_origin"]),
-                up.get("description", ""),
-            )
+            if up.get("drive_file_id"):
+                evidence, refusal = self.service.apol.validate_drive_file(
+                    case_id,
+                    up["item_id"],
+                    up["drive_file_id"],
+                    MaterialClass(up["declared_origin"]),
+                    up.get("description", ""),
+                )
+            else:
+                evidence, refusal = self.service.apol.validate_uploaded_file(
+                    case_id,
+                    up["item_id"],
+                    up["file_path"],
+                    MaterialClass(up["declared_origin"]),
+                    up.get("description", ""),
+                )
             results.append({
                 "item_id": up["item_id"],
                 "accepted": evidence is not None,
@@ -141,6 +158,14 @@ class FableTools:
                    error=job.get("error"))
 
     # -- dossiê / draft / documentos ---------------------------------------------------
+
+    def case_register_facts(self, ctx: AuthContext, case_id: str,
+                            facts: list[dict]) -> dict:
+        """Registra os fatos apurados pelo Fable, vinculando-os às provas."""
+        try:
+            return _ok(**self.service.register_facts(case_id, facts))
+        except FableError as exc:
+            return _err(exc)
 
     def case_get_evidence_dossier(self, ctx: AuthContext,
                                   case_id: str) -> dict:
