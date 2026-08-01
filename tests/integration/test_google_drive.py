@@ -19,6 +19,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
 from fable_eixo.integrations.google_drive.client import (
+    WRITE_PROBE_NAME,
     DriveError,
     GoogleDriveClient,
 )
@@ -29,6 +30,28 @@ from fable_eixo.integrations.google_drive.credentials import (
 )
 
 ROOT_ID = "root-folder-ficticio"
+
+# Corpo real da recusa por cota. A mensagem longa aparece duas vezes antes
+# do campo `reason`, empurrando-o para além dos 300 primeiros caracteres —
+# era exatamente esse trecho que o cliente inspecionava, e por isso o
+# ensaio recebeu um 403 cru em vez da orientação de correção.
+QUOTA_403 = {"error": {
+    "code": 403,
+    "message": (
+        "Service Accounts do not have storage quota. Leverage shared "
+        "drives (https://developers.google.com/workspace/drive/api/guides/"
+        "about-shareddrives), or use OAuth delegation (https://developers."
+        "google.com/identity/protocols/oauth2/service-account"
+        "#delegatingauthority) instead."),
+    "errors": [{
+        "message": (
+            "Service Accounts do not have storage quota. Leverage shared "
+            "drives (https://developers.google.com/workspace/drive/api/"
+            "guides/about-shareddrives), or use OAuth delegation "
+            "(https://developers.google.com/identity/protocols/oauth2/"
+            "service-account#delegatingauthority) instead."),
+        "domain": "usageLimits",
+        "reason": "storageQuotaExceeded"}]}}
 
 
 @pytest.fixture(scope="module")
@@ -78,6 +101,14 @@ class FakeDrive:
                 return httpx.Response(404, json={"message": "File not found"})
             return httpx.Response(200, json=self.files[file_id])
 
+        if request.method == "DELETE" and "/files/" in request.url.path:
+            file_id = request.url.path.rsplit("/", 1)[-1]
+            if file_id not in self.files:
+                return httpx.Response(404, json={"message": "File not found"})
+            del self.files[file_id]
+            self.contents.pop(file_id, None)
+            return httpx.Response(204)
+
         if request.method == "GET" and request.url.path.endswith("/files"):
             return httpx.Response(200, json={
                 "files": self._search(request.url.params.get("q", ""))})
@@ -98,6 +129,8 @@ class FakeDrive:
             return httpx.Response(200, json={"id": file_id})
 
         if request.method == "PATCH" and "/upload/" in request.url.path:
+            if self.upload_error == "storageQuotaExceeded":
+                return httpx.Response(403, json=QUOTA_403)
             if self.upload_error:
                 return httpx.Response(403, json={"error": {
                     "errors": [{"reason": self.upload_error}],
@@ -313,6 +346,30 @@ def test_erro_de_cota_orienta_troca_de_credencial(drive, fake_drive,
     origem.write_bytes(b"conteudo")
     with pytest.raises(DriveError, match="OAuth"):
         drive.store_file("CASE-ficticio", "04_rascunhos", origem)
+
+
+def test_sonda_de_escrita_detecta_a_recusa_no_arranque(drive, fake_drive):
+    """Ler a pasta não prova que dá para gravar nela: no ensaio o arranque
+    disse "Drive conectado" e a recusa por cota só apareceu ao guardar o
+    DOCX, com o caso inteiro já redigido."""
+    fake_drive.upload_error = "storageQuotaExceeded"
+    recusa = drive.check_write_access()
+    assert recusa is not None
+    assert "OAuth" in recusa
+
+
+def test_sonda_de_escrita_nao_deixa_lixo_na_pasta(drive, fake_drive):
+    assert drive.check_write_access() is None
+    restantes = [f["name"] for f in fake_drive.files.values()]
+    assert WRITE_PROBE_NAME not in restantes
+
+
+def test_sonda_apaga_o_arquivo_mesmo_quando_o_upload_falha(drive,
+                                                           fake_drive):
+    fake_drive.upload_error = "storageQuotaExceeded"
+    drive.check_write_access()
+    restantes = [f["name"] for f in fake_drive.files.values()]
+    assert WRITE_PROBE_NAME not in restantes
 
 
 def test_arquivo_local_inexistente(drive, tmp_path):

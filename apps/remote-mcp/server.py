@@ -107,6 +107,17 @@ def build_drive(runtime_dir: Path):
             print(f"[fable] Google Drive dedicado conectado ({modo}); "
                   f"pasta raiz '{pasta.get('name')}' ({root_folder}) "
                   f"acessível")
+            # Ler a pasta não prova que dá para gravar nela. Sem esta sonda,
+            # a recusa por cota só aparecia ao guardar o DOCX, com o caso
+            # inteiro já redigido.
+            recusa = drive.check_write_access()
+            if recusa:
+                print(f"[fable] ATENÇÃO: leitura OK, mas a gravação no Drive "
+                      f"foi recusada — os artefatos do caso não poderão ser "
+                      f"guardados. {recusa}", file=sys.stderr)
+            else:
+                print("[fable] Gravação no Drive conferida (arquivo de "
+                      "sonda criado e apagado)")
             return drive
         except Exception as exc:  # noqa: BLE001 — diagnóstico no log
             print(f"[fable] ERRO ao configurar o Google Drive: {exc}",

@@ -27,7 +27,15 @@ real pelo Fable. Pré-requisito: PR revisado e mergeado.
 O runtime cria sozinho a árvore de subpastas de cada caso; basta a pasta
 raiz existir.
 
-### Modo 1 — conta de serviço (preferido)
+> **Contas Gmail pessoais: use o Modo 2.** No ensaio de 01/08/2026 a conta
+> de serviço leu a pasta e criou as subpastas sem erro, mas recusou a
+> gravação do DOCX com `403 — Service Accounts do not have storage quota`.
+> Conta de serviço não tem cota de armazenamento própria; gravar só funciona
+> em **Drive compartilhado**, recurso exclusivo do Google Workspace. Em
+> conta pessoal (`@gmail.com`), o Modo 1 serve para **ler**, nunca para
+> guardar os artefatos do caso.
+
+### Modo 1 — conta de serviço (preferido em Google Workspace)
 
 A conta de serviço enxerga **apenas o que for compartilhado com ela**, então
 compartilhar somente `FABLE_EIXO/` já limita o acesso àquela pasta.
@@ -43,23 +51,50 @@ compartilhar somente `FABLE_EIXO/` já limita o acesso àquela pasta.
    (no Render: `/etc/secrets/<nome-do-arquivo>.json`);
    preencher `GOOGLE_DRIVE_ROOT_FOLDER_ID` com o ID do passo 1.
 
-### Modo 2 — OAuth de usuário (alternativa)
+### Modo 2 — OAuth de usuário (obrigatório em conta pessoal)
 
-Contas pessoais podem recusar a gravação da conta de serviço com
-`storageQuotaExceeded`. O runtime detecta isso e orienta a troca. Nesse caso:
+Os arquivos passam a ser gravados na cota de Guilherme e ficam com ele como
+proprietário. Em troca, o token alcança o Drive inteiro da conta, e não só a
+pasta `FABLE_EIXO` — por isso ele vive apenas no gerenciador de segredos do
+provedor cloud, nunca no Git, no chat ou em artefatos.
 
-1. Criar credencial **OAuth 2.0 (aplicativo para computador)** no Google
-   Cloud Console;
-2. Obter um refresh token com escopo do Drive (pelo OAuth Playground, no
-   navegador, usando as próprias credenciais);
-3. Preencher `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET` e
-   `GOOGLE_OAUTH_REFRESH_TOKEN`, deixando `GOOGLE_DRIVE_CREDENTIALS_REF`
-   vazio.
+1. No Google Cloud Console: **APIs e serviços → Tela de consentimento OAuth**
+   → tipo **Externo** → adicionar `eixopropriedade@gmail.com` como usuário
+   de teste (sem isso o refresh token expira em 7 dias);
+2. **Credenciais → Criar credenciais → ID do cliente OAuth →** tipo
+   **Aplicativo para computador**; anotar o *client ID* e o *client secret*;
+3. Obter o refresh token no [OAuth 2.0 Playground](https://developers.google.com/oauthplayground):
+   engrenagem → **Use your own OAuth credentials** → colar ID e secret →
+   escopo `https://www.googleapis.com/auth/drive` → **Authorize APIs** →
+   entrar com a conta do Drive dedicado → **Exchange authorization code for
+   tokens** → copiar o **refresh token**;
+4. No Render: preencher `GOOGLE_OAUTH_CLIENT_ID`,
+   `GOOGLE_OAUTH_CLIENT_SECRET` e `GOOGLE_OAUTH_REFRESH_TOKEN`, e **apagar**
+   o valor de `GOOGLE_DRIVE_CREDENTIALS_REF` (com ele preenchido, o runtime
+   escolhe o Modo 1). O Secret File da conta de serviço pode ser removido;
+5. Redeploy.
+
+O refresh token é uma credencial de longa duração: se vazar, revogue em
+[myaccount.google.com/permissions](https://myaccount.google.com/permissions).
 
 ### Verificação
 
-Após o deploy, o log deve trazer
-`[fable] Google Drive dedicado conectado (<modo>); pasta raiz <id>`.
+Após o deploy, o log deve trazer duas linhas:
+
+```
+[fable] Google Drive dedicado conectado (<modo>); pasta raiz <nome> (<id>) acessível
+[fable] Gravação no Drive conferida (arquivo de sonda criado e apagado)
+```
+
+A segunda linha existe porque **ler a pasta não prova que dá para gravar
+nela**: no ensaio de 01/08/2026 o arranque acusou "conectado" e a recusa por
+cota só apareceu ao guardar o DOCX, com o caso inteiro já redigido. A sonda
+cria um arquivo de 5 bytes (`.fable_write_probe`) na pasta raiz e o apaga em
+seguida. Se a gravação for recusada, o log traz
+`[fable] ATENÇÃO: leitura OK, mas a gravação no Drive foi recusada` com o
+motivo — o serviço sobe assim mesmo, porque a coleta e a leitura continuam
+funcionando, mas os artefatos do caso não poderão ser guardados.
+
 Sem credencial válida, o runtime avisa que os links de artefato **não são
 reais** e segue com armazenamento simulado — nunca falha em silêncio.
 

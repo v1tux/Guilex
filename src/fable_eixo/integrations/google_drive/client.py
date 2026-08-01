@@ -34,6 +34,25 @@ CASE_SUBFOLDERS = [
     "03_evidencias", "04_rascunhos", "05_validacao",
 ]
 
+# Conta de serviço não tem cota própria de armazenamento: ela lê a pasta
+# compartilhada, cria pastas (que não ocupam cota) e falha só na hora de
+# gravar arquivo. O Google devolve isso ora pelo `reason`, ora só no texto.
+QUOTA_MARKERS = ("storageQuotaExceeded",
+                 "Service Accounts do not have storage quota")
+
+QUOTA_HINT = (
+    "O Drive recusou a gravação porque a conta de serviço não tem cota de "
+    "armazenamento própria — ela consegue ler a pasta e criar subpastas, "
+    "mas não consegue gravar arquivo em Drive pessoal. Não há como "
+    "contornar do lado do runtime. Saídas: (a) configurar o modo OAuth de "
+    "usuário (GOOGLE_OAUTH_CLIENT_ID/SECRET/REFRESH_TOKEN), em que os "
+    "arquivos passam a ser gravados na cota de Guilherme; ou (b) usar um "
+    "Drive compartilhado, o que exige Google Workspace. Ver "
+    "docs/DEPLOYMENT_GUIDE.md, etapa B.")
+
+# Nome do arquivo de sonda de escrita, criado e apagado na verificação.
+WRITE_PROBE_NAME = ".fable_write_probe"
+
 
 @dataclass
 class StoredFile:
@@ -198,6 +217,46 @@ class GoogleDriveClient(DriveClient):
                 "aparece na URL ao abrir a pasta FABLE_EIXO.")
         return data
 
+    def check_write_access(self) -> Optional[str]:
+        """Grava e apaga um arquivo mínimo, devolvendo o motivo da recusa.
+
+        Ler a pasta não prova que dá para gravar nela: no ensaio, o arranque
+        acusou "Drive conectado" e a falha de cota só apareceu ao guardar o
+        DOCX, depois do caso inteiro pronto. Devolve ``None`` quando a
+        gravação funciona.
+        """
+        file_id = None
+        try:
+            criado = self._request(
+                "POST", f"{DRIVE_API}/files",
+                headers=self._headers(**{"Content-Type": "application/json"}),
+                params={"fields": "id", "supportsAllDrives": "true"},
+                json={"name": WRITE_PROBE_NAME,
+                      "parents": [self.root_folder_id]})
+            file_id = criado["id"]
+            self._request(
+                "PATCH", f"{DRIVE_UPLOAD_API}/files/{file_id}",
+                headers=self._headers(**{"Content-Type": "text/plain"}),
+                params={"uploadType": "media", "fields": "id",
+                        "supportsAllDrives": "true"},
+                content=b"fable")
+        except DriveError as exc:
+            return str(exc)
+        finally:
+            if file_id:
+                self._delete_quietly(file_id)
+        return None
+
+    def _delete_quietly(self, file_id: str) -> None:
+        """A sonda não pode deixar lixo na pasta de Guilherme; se o apagar
+        falhar, o problema já foi reportado por quem chamou."""
+        try:
+            self._request("DELETE", f"{DRIVE_API}/files/{file_id}",
+                          headers=self._headers(),
+                          params={"supportsAllDrives": "true"})
+        except DriveError:
+            pass
+
     # -- infraestrutura --------------------------------------------------------
 
     def _headers(self, **extra: str) -> dict:
@@ -209,17 +268,16 @@ class GoogleDriveClient(DriveClient):
     def _request(self, method: str, url: str, **kwargs) -> dict:
         response = self._client.request(method, url, **kwargs)
         if response.status_code >= 400:
-            detail = response.text[:300]
-            if "storageQuotaExceeded" in detail:
-                raise DriveError(
-                    "O Drive recusou a gravação por cota da conta de "
-                    "serviço (limitação conhecida em contas pessoais). "
-                    "Configure o modo OAuth de usuário "
-                    "(GOOGLE_OAUTH_CLIENT_ID/SECRET/REFRESH_TOKEN) — ver "
-                    "docs/DEPLOYMENT_GUIDE.md, etapa B.")
+            corpo = response.text
+            # A procura é no corpo inteiro, não no trecho exibido: o Google
+            # repete a mensagem longa antes do campo `reason`, e truncar
+            # antes da busca escondia justamente o erro de cota — foi assim
+            # que o ensaio recebeu um 403 cru, sem instrução de correção.
+            if any(marca in corpo for marca in QUOTA_MARKERS):
+                raise DriveError(QUOTA_HINT)
             raise DriveError(
                 f"Drive respondeu {response.status_code} em {method} "
-                f"{url.rsplit('/', 1)[-1]}: {detail}")
+                f"{url.rsplit('/', 1)[-1]}: {corpo[:300]}")
         return response.json() if response.content else {}
 
     # -- pastas -----------------------------------------------------------------
