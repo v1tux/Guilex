@@ -67,6 +67,7 @@ TOOL_ANNOTATIONS: dict[str, dict] = {
     "apol_list_uploaded_files": {"readOnlyHint": True},
     "apol_validate_uploaded_materials": {"readOnlyHint": False},
     "apol_get_collection_status": {"readOnlyHint": True},
+    "case_get_evidence_text": {"readOnlyHint": True},
     "case_register_facts": {"readOnlyHint": False},
     "apol_cloud_browser_start": {"readOnlyHint": False},
     "research_start": {"readOnlyHint": False},
@@ -205,6 +206,15 @@ class FableTools:
                    error=job.get("error"))
 
     # -- dossiê / draft / documentos ---------------------------------------------------
+
+    def case_get_evidence_text(self, ctx: AuthContext, case_id: str,
+                               evidence_id: Optional[str] = None) -> dict:
+        """Texto extraído dos materiais — é o que o Fable lê para apurar."""
+        try:
+            return _ok(**self.service.get_evidence_text(case_id,
+                                                        evidence_id))
+        except FableError as exc:
+            return _err(exc)
 
     def case_register_facts(self, ctx: AuthContext, case_id: str,
                             facts: list) -> dict:

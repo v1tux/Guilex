@@ -12,7 +12,8 @@ from pathlib import Path
 from typing import Optional
 
 from ...domain.schemas import EvidenceItem, EvidenceKind, MaterialClass
-from ...evidence.hashing import sha256_file
+from ...evidence.extraction import extract_text
+from ...evidence.hashing import sha256_bytes, sha256_file
 from ..apol.base import (
     ApolAdapter,
     ChecklistItem,
@@ -200,9 +201,62 @@ class ApolAssistedUploadAdapter(ApolAdapter):
         )
         self.store.put_record(case_id, "evidence", evidence.evidence_id,
                               evidence.model_dump(mode="json"))
+        self._extrair_texto(case_id, evidence, path, mime)
         self._mark_item(case_id, item_id, ChecklistItemStatus.RECEBIDO,
                         evidence_id=evidence.evidence_id)
         return evidence, None
+
+    def _extrair_texto(self, case_id: str, original: EvidenceItem,
+                       path: Path, mime: str) -> None:
+        """Extrai o texto do material e o guarda como derivado vinculado.
+
+        O texto vai para o store (não para o disco), porque o provedor
+        cloud apaga o disco ao hibernar — e sem o texto o Fable não teria
+        como apurar fato nenhum.
+        """
+        try:
+            resultado = extract_text(path, mime)
+        except Exception as exc:  # noqa: BLE001 — arquivo fora do padrão
+            # Um PDF malformado não pode derrubar a validação do caso: o
+            # material segue registrado como evidência, e o Fable é avisado
+            # de que precisa obter o conteúdo por outro caminho.
+            self.store.put_record(
+                case_id, "evidence_text", original.evidence_id,
+                {"evidence_id": original.evidence_id,
+                 "derived_evidence_id": None,
+                 "source_file": original.file_name,
+                 "text": "", "page_count": 0, "char_count": 0,
+                 "truncated": False, "needs_ocr": True,
+                 "note": ("Não foi possível extrair o texto (arquivo "
+                          f"possivelmente corrompido ou fora do padrão): "
+                          f"{type(exc).__name__}. O conteúdo precisa ser "
+                          "fornecido de outra forma antes de sustentar "
+                          "qualquer fato.")})
+            return
+        if resultado is None:
+            return
+        derivado = EvidenceItem(
+            evidence_id=new_id("EVD"),
+            case_id=case_id,
+            kind=EvidenceKind.EXTRACTED_TEXT,
+            description=f"Texto extraído de {original.file_name}",
+            file_name=f"{Path(original.file_name).stem}.txt",
+            mime_type="text/plain",
+            size_bytes=len(resultado.text.encode("utf-8")),
+            sha256=sha256_bytes(resultado.text.encode("utf-8")),
+            storage_path=f"store://evidence_text/{original.evidence_id}",
+            origin_class=original.origin_class,
+            derived_from=original.evidence_id,
+            transformation_note=resultado.note,
+        )
+        self.store.put_record(case_id, "evidence", derivado.evidence_id,
+                              derivado.model_dump(mode="json"))
+        self.store.put_record(
+            case_id, "evidence_text", original.evidence_id,
+            {"evidence_id": original.evidence_id,
+             "derived_evidence_id": derivado.evidence_id,
+             "source_file": original.file_name,
+             **resultado.to_dict()})
 
     # -- materiais enviados ao Drive -------------------------------------------------
 
