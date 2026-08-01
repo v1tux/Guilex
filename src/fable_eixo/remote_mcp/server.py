@@ -149,9 +149,20 @@ class BearerAuthMiddleware:
         self.context_holder = context_holder if context_holder is not None \
             else []
 
+    # Rotas públicas de verificação de saúde. Não expõem dados de casos,
+    # configuração ou segredos — apenas indicam que o processo está de pé
+    # (exigência dos provedores cloud, que esperam HTTP 200 no health check).
+    HEALTH_PATHS = frozenset({"/health", "/healthz"})
+
     async def __call__(self, scope, receive, send):
         if scope["type"] != "http":
             await self.app(scope, receive, send)
+            return
+        if scope.get("path") in self.HEALTH_PATHS:
+            await _json_response(send, 200, {
+                "status": "ok",
+                "service": "fable-eixo-manis",
+            })
             return
         headers = {k.decode().lower(): v.decode()
                    for k, v in scope.get("headers", [])}

@@ -17,6 +17,17 @@ python apps/remote-mcp/server.py
 O servidor **não sobe** sem `FABLE_MCP_AUTH_TOKEN` (≥32 caracteres) e
 `LEGAL_OWNER_EMAIL`. Toda requisição sem bearer token válido recebe 401.
 
+## Rotas
+
+| Rota | Autenticação | Resposta esperada |
+|---|---|---|
+| `/health` (e `/healthz`) | pública | `200 {"status":"ok","service":"fable-eixo-manis"}` |
+| `/mcp` | bearer token obrigatório | `401` sem token; JSON-RPC do MCP com token válido |
+
+O health check do provedor cloud **deve** apontar para `/health`: `/mcp`
+responde 401 por design, e provedores tratam isso como serviço não saudável
+(no Render, prende o serviço na tela de "waking up").
+
 ## Implantação (após decisão de provedor — ver docs/CLOUD_RUNTIME_FEASIBILITY.md)
 
 1. Build da imagem: `docker build -f apps/remote-mcp/Dockerfile .`
