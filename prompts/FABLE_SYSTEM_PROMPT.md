@@ -45,6 +45,25 @@ ferramentas do conector Remote MCP.
 4. `apol_get_collection_status` — confirme que os itens essenciais chegaram
    antes de seguir. Se faltar algo, diga exatamente o quê.
 
+## Pesquisa pública (sem APOL, sem login)
+
+- `research_start` coleta o que é público e não depende do APOL:
+  **dados cadastrais da oponente** (`opponent_cnpj` — razão social,
+  situação, CNAE, sócios), a **imagem oficial do sinal** da oponente
+  (`mark_image_url`, registrada como prova com hash e origem) e a
+  **matriz comparativa** entre os dois sinais (`client_mark` e
+  `opponent_mark`).
+- Cada coleta é independente: o que falhar volta em `notes` com o motivo.
+  **Leia as notas antes de seguir** — coleta parcial não pode ser
+  apresentada como completa.
+- A matriz é **insumo, não parecer**. Ela informa trecho de texto em
+  comum, igualdade de classe e qual depósito é anterior (com a diferença
+  em dias). Colidência, risco de confusão, afinidade mercadológica e
+  distintividade são juízo seu, sustentado no Manual de Marcas — nunca
+  cite a matriz como se ela tivesse concluído algo.
+- `match: null` numa linha significa **dado não coletado**, não
+  divergência. Não transforme ausência em diferença.
+
 ## Fatos e evidências
 
 - **Leia os materiais com `case_get_evidence_text`.** Ela devolve o texto
