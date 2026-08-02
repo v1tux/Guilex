@@ -26,6 +26,9 @@ from fable_eixo.integrations.google_drive.credentials import (  # noqa: E402
     OAuthUserCredentials,
     ServiceAccountCredentials,
 )
+from fable_eixo.integrations.supabase.storage import (  # noqa: E402
+    SupabaseStorage,
+)
 from fable_eixo.integrations.supabase.store import SupabaseCaseStore  # noqa: E402
 from fable_eixo.jobs.store import CaseStore  # noqa: E402
 from fable_eixo.remote_mcp.server import create_app  # noqa: E402
@@ -77,6 +80,35 @@ def build_store(runtime_dir: Path):
     )
     runtime_dir.mkdir(parents=True, exist_ok=True)
     return CaseStore(runtime_dir / "fable.sqlite3")
+
+
+def build_artifact_storage():
+    """Onde ficam os artefatos que o sistema produz (DOCX, PDF, relatório).
+
+    Preferido: Supabase Storage. Conta de serviço do Google não tem cota
+    própria e não grava em Drive pessoal — no ensaio de 01/08/2026 a peça
+    inteira foi redigida e só na hora de guardar o arquivo isso apareceu.
+    Devolve ``None`` quando não configurado, e aí o Drive segue no papel.
+    """
+    url = _configured("SUPABASE_URL")
+    chave = _configured("SUPABASE_SERVICE_ROLE_KEY")
+    if not (url and chave):
+        return None
+    try:
+        storage = SupabaseStorage(url, chave)
+        resultado = storage.ensure_bucket()
+        estado = "criado" if resultado["created"] else "já existia"
+        print(f"[fable] Artefatos no Supabase Storage; balde "
+              f"'{resultado['bucket']}' {estado} (privado, links assinados "
+              f"com validade)")
+        return storage
+    except Exception as exc:  # noqa: BLE001 — diagnóstico no log
+        print(f"[fable] ERRO ao preparar o Supabase Storage: {exc}",
+              file=sys.stderr)
+        print("[fable] Os artefatos do caso voltam para o Drive, que pode "
+              "recusar a gravação por cota da conta de serviço.",
+              file=sys.stderr)
+        return None
 
 
 def build_drive(runtime_dir: Path):
@@ -146,6 +178,7 @@ def main() -> None:
     runtime_dir.mkdir(parents=True, exist_ok=True)
     store = build_store(runtime_dir)
     drive = build_drive(runtime_dir)
+    artifact_storage = build_artifact_storage()
 
     # OAuth 2.1: exigido pelo conector do Claude Web (o cliente registra-se
     # dinamicamente e faz authorization code com PKCE). Sem a URL pública,
@@ -166,7 +199,8 @@ def main() -> None:
         print("[fable] AVISO: FABLE_MCP_PUBLIC_URL não configurada — o "
               "conector do Claude Web não conseguirá autenticar (só o "
               "token estático funciona).", file=sys.stderr)
-    service = CaseService(store, drive, runtime_dir / "work")
+    service = CaseService(store, drive, runtime_dir / "work",
+                          artifact_storage=artifact_storage)
     app = create_app(FableTools(service), auth,
                      oauth_provider=oauth_provider,
                      public_url=public_url or None)
