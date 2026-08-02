@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0.0",
+  "status": "NAO_MAPEADO",
+  "note": "Mapa de endereços e seletores do APOL. Começa vazio de propósito: o ambiente de desenvolvimento não tem acesso de rede ao APOL, e seletor inventado quebra em silêncio ou clica no lugar errado. Preencher a partir do relatório da ferramenta de diagnóstico (describe_login_page) na primeira execução do serviço em nuvem. Enquanto 'status' não for MAPEADO_E_CONFERIDO, a sessão de navegador recusa operar.",
+  "urls": {
+    "login": null,
+    "process_detail": null
+  },
+  "selectors": {
+    "username_field": null,
+    "password_field": null,
+    "submit_button": null
+  },
+  "logged_in_marker": null,
+  "confirmation": {
+    "mapped_by": null,
+    "mapped_at": null,
+    "checked_against_real_page": false
+  }
+}

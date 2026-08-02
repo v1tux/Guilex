@@ -99,11 +99,13 @@ def test_sem_credencial_usa_drive_simulado(entrypoint, monkeypatch, tmp_path,
     assert "não são reais" in capsys.readouterr().err
 
 
-def _stub_drive_access(entrypoint, monkeypatch):
-    """Evita chamada de rede na verificação de arranque do Drive."""
+def _stub_drive_access(entrypoint, monkeypatch, recusa_de_escrita=None):
+    """Evita chamada de rede nas duas verificações de arranque do Drive."""
     monkeypatch.setattr(entrypoint.GoogleDriveClient, "check_access",
                         lambda self: {"id": "pasta-ficticia",
                                       "name": "FABLE_EIXO"})
+    monkeypatch.setattr(entrypoint.GoogleDriveClient, "check_write_access",
+                        lambda self: recusa_de_escrita)
 
 
 def test_conta_de_servico_configurada_usa_drive_real(entrypoint, monkeypatch,
@@ -131,6 +133,28 @@ def test_oauth_de_usuario_configurado_usa_drive_real(entrypoint, monkeypatch,
     monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "segredo-ficticio")
     monkeypatch.setenv("GOOGLE_OAUTH_REFRESH_TOKEN", "refresh-ficticio")
     drive = entrypoint.build_drive(tmp_path)
+    from fable_eixo.integrations.google_drive.client import GoogleDriveClient
+    assert isinstance(drive, GoogleDriveClient)
+    drive.close()
+
+
+def test_gravacao_recusada_avisa_no_arranque(entrypoint, monkeypatch,
+                                             tmp_path, capsys):
+    """Cenário do ensaio de 01/08/2026: a conta de serviço lê a pasta mas
+    não grava. O serviço continua de pé — coleta e leitura funcionam —,
+    porém o log tem de dizer que os artefatos não poderão ser guardados,
+    em vez de deixar a descoberta para o fim do caso."""
+    _clear_drive_env(monkeypatch)
+    _stub_drive_access(entrypoint, monkeypatch,
+                       recusa_de_escrita="cota da conta de serviço; use OAuth")
+    monkeypatch.setenv("GOOGLE_DRIVE_ROOT_FOLDER_ID", "pasta-ficticia")
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_ID", "id-ficticio")
+    monkeypatch.setenv("GOOGLE_OAUTH_CLIENT_SECRET", "segredo-ficticio")
+    monkeypatch.setenv("GOOGLE_OAUTH_REFRESH_TOKEN", "refresh-ficticio")
+    drive = entrypoint.build_drive(tmp_path)
+    erro = capsys.readouterr().err
+    assert "gravação no Drive foi recusada" in erro
+    assert "use OAuth" in erro
     from fable_eixo.integrations.google_drive.client import GoogleDriveClient
     assert isinstance(drive, GoogleDriveClient)
     drive.close()

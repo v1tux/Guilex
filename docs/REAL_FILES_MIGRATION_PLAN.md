@@ -12,6 +12,42 @@ O histórico completo do Git deste repositório contém um único commit inicial
 repositório nem no histórico.** Não há necessidade de limpeza de histórico,
 e nenhuma reescrita foi executada.
 
+> **Esta conclusão estava errada — ver "Incidente 01/08/2026" abaixo.**
+> Ela foi mantida no texto para que o erro fique visível, não apagado.
+
+## Incidente 01/08/2026 — 18 PDFs de clientes versionados
+
+**O que aconteceu.** Após a remoção dos arquivos de `NULLUS/` e `Rex/`
+(PRs #2–#4), as pastas `OPUS - OPOSIÇÕES/`, `Notfy - NOTIFICAÇÕES/` e
+`CUMP - CUMPRIMENTO DE EXIGÊNCIA/` receberam regras no `.gitignore`, mas os
+arquivos **continuaram rastreados**: regra de ignore não desrastreia o que
+já está no índice. Ficaram versionados 18 PDFs reais de clientes (várias
+peças assinadas) e 5 arquivos `.txt` de apoio, dois deles com número de
+CNPJ/CPF e números de processo reais.
+
+**Por que o CI não pegou.** `scripts/secret_scan.py` já proibia `.pdf` fora
+de `tests/fixtures_fictitious/`, mas lia a saída de `git ls-files` sem `-z`.
+O git devolve caminho acentuado entre aspas e com escape octal
+(`OPUS - OPOSI\303\207\303\225ES/…`); esse caminho não existe no disco, o
+`path.exists()` falhava e a varredura **pulava o arquivo em silêncio**. A
+mesma armadilha de citação levou à conclusão errada registrada acima.
+
+**Correção aplicada.**
+
+1. os 23 arquivos foram desrastreados com `git rm --cached` (as cópias
+   locais e o backup no Drive foram preservados);
+2. `secret_scan.py` passou a usar `git ls-files -z` e a conferir extensão e
+   nome **antes** de tocar no disco, para que um caminho ilegível nunca mais
+   vire silêncio;
+3. `tests/unit/test_no_secrets_in_repo.py` ganhou uma regressão que falha se
+   qualquer `.pdf`/`.docx`/`.xlsx` voltar a ser rastreado fora das fixtures
+   fictícias, e um teste que reproduz o caminho acentuado.
+
+**Pendente de decisão de Guilherme.** Os 18 PDFs continuam no histórico dos
+commits anteriores. Removê-los exige reescrita de histórico, que — como na
+limpeza de `NULLUS/Rex` — **não elimina** as refs `refs/pull/*` que o GitHub
+mantém dos PRs antigos; isso depende de chamado ao suporte do GitHub.
+
 ## Regra permanente
 
 1. Os cinco DOCX aprovados e qualquer material de caso real vivem

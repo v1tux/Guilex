@@ -185,16 +185,33 @@ class FableTools:
 
     # -- pesquisa / jobs -----------------------------------------------------------
 
-    def research_start(self, ctx: AuthContext, case_id: str,
-                       target_urls: Optional[list[str]] = None) -> dict:
-        job_id = self.service.store.create_job(
-            case_id, "public_research",
-            idempotency_key=f"research-{case_id}")
-        self.service.store.set_job_status(
-            job_id, "PENDING",
-            progress="Investigação registrada; execução no worker cloud")
-        return _ok(job_id=job_id,
-                   note="Ferramenta longa: consulte job_get_status")
+    def research_start(
+        self, ctx: AuthContext, case_id: str,
+        opponent_cnpj: Optional[str] = None,
+        mark_image_url: Optional[str] = None,
+        client_mark: Optional[dict] = None,
+        opponent_mark: Optional[dict] = None,
+    ) -> dict:
+        """Coleta as fontes públicas do caso — sem APOL, sem login.
+
+        ``opponent_cnpj``: dados cadastrais da oponente na base da Receita.
+        ``mark_image_url``: imagem oficial do sinal, registrada como prova.
+        ``client_mark``/``opponent_mark``: dados dos dois sinais (sinal,
+        apresentacao, classe_nice, especificacao, titular, data_deposito,
+        situacao) para a matriz comparativa.
+
+        Cada coleta é independente: o que falhar volta em ``notes`` com o
+        motivo, e o que der certo já fica no dossiê.
+        """
+        try:
+            return _ok(**self.service.run_public_research(
+                case_id, actor=ctx.user_email,
+                opponent_cnpj=opponent_cnpj,
+                mark_image_url=mark_image_url,
+                client_mark=client_mark,
+                opponent_mark=opponent_mark))
+        except FableError as exc:
+            return _err(exc)
 
     def job_get_status(self, ctx: AuthContext, job_id: str) -> dict:
         job = self.service.store.get_job(job_id)

@@ -74,6 +74,32 @@ class CaseService:
         self.letterhead_file = letterhead_file or LETTERHEAD_STATUS_FILE
         self.validator = DeterministicValidator(
             store, office=self.office, letterhead_file=self.letterhead_file)
+        from .research_service import PublicResearchRunner
+        self.research = PublicResearchRunner(store, drive, self.work_root)
+
+    # -- pesquisa pública ------------------------------------------------------
+
+    def run_public_research(self, case_id: str, actor: str, **alvos) -> dict:
+        """Coleta as fontes públicas do caso (sem APOL, sem login).
+
+        ``alvos``: opponent_cnpj, mark_image_url, client_mark,
+        opponent_mark. Cada coleta é independente — o que falhar vira nota
+        com motivo, e o que der certo fica registrado no dossiê.
+        """
+        if self.store.get_case(case_id) is None:
+            raise FableError("Caso inexistente", case_id=case_id)
+        job_id = self.store.create_job(
+            case_id, "public_research",
+            idempotency_key=f"research-{case_id}")
+        resultado = self.research.run(case_id, job_id, **alvos)
+        estado = self.store.get_case(case_id).state
+        self.store.audit(
+            case_id, job_id, estado, estado, actor=actor,
+            summary=(f"Pesquisa pública: fonte={resultado['source_id']} "
+                     f"imagem={resultado['image_evidence_id']} "
+                     f"matriz={resultado['comparison_id']} "
+                     f"({len(resultado['notes'])} observação(ões))"))
+        return resultado
 
     # -- intake ----------------------------------------------------------------
 
@@ -162,6 +188,11 @@ class CaseService:
         Sem isto o Fable só teria metadados e não conseguiria apurar fato
         algum sobre o conteúdo — restaria inventar, o que é proibido.
         """
+        if self.store.get_case(case_id) is None:
+            # Sem isto, um case_id errado devolvia "nenhum documento" — o
+            # Fable leria como material sem texto e pediria o conteúdo a
+            # Guilherme, escondendo um simples erro de digitação.
+            raise FableError("Caso inexistente", case_id=case_id)
         registros = self.store.get_records(case_id, "evidence_text")
         if evidence_id:
             registros = [r for r in registros

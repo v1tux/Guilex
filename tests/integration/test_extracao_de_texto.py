@@ -142,6 +142,16 @@ def test_evidencia_sem_texto_explica_o_motivo(service, owner_ctx,
     assert "OCR" in resposta["error"]["message"]
 
 
+def test_case_id_errado_nao_vira_documento_sem_texto(service, owner_ctx):
+    """Um `case_id` inexistente devolvia `ok: true` com zero documentos, o
+    que o Fable leria como "material sem texto" — erro de digitação
+    disfarçado de conteúdo ausente."""
+    resposta = FableTools(service).case_get_evidence_text(owner_ctx,
+                                                          "CASE-nao-existe")
+    assert resposta["ok"] is False
+    assert "inexistente" in resposta["error"]["message"].lower()
+
+
 def test_texto_sobrevive_ao_reinicio_do_runtime(service, caso_com_texto,
                                                 tmp_path):
     """O texto vai para o store, não para o disco: o provedor cloud apaga o
