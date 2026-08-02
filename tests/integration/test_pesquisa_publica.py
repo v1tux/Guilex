@@ -193,3 +193,51 @@ def test_job_fica_concluido_e_auditado(service, caso):
     job = service.store.get_job(resultado["job_id"])
     assert job["status"] == "DONE"
     assert "public_research" in job["checkpoint"]
+
+
+# -- o que o Fable lê no dossiê ------------------------------------------------
+
+def test_dossie_traz_a_matriz_em_texto_com_a_fronteira_dita(service, caso):
+    """A tabela sozinha é lida como se tivesse concluído colidência. O
+    aviso vai junto em toda leitura, não só no JSON."""
+    _ligar_clientes(service)
+    service.run_public_research(
+        caso, actor="teste", opponent_cnpj=CNPJ_FICTICIO,
+        mark_image_url=URL_IMAGEM, client_mark=SINAL_CLIENTE,
+        opponent_mark=SINAL_OPONENTE)
+
+    dossie = service.get_evidence_dossier(caso)
+    relatorio = dossie["content"]["report"]
+    assert "## Matriz comparativa" in relatorio
+    assert "ALFAMARK TESTE" in relatorio and "BETAMARK TESTE" in relatorio
+    assert "Depósito anterior: **OPONENTE**" in relatorio
+    assert "insumo" in relatorio and "não foram avaliados aqui" in relatorio
+
+
+def test_dossie_separa_o_cadastro_da_oponente(service, caso):
+    _ligar_clientes(service)
+    service.run_public_research(caso, actor="teste",
+                               opponent_cnpj=CNPJ_FICTICIO)
+    dossie = service.get_evidence_dossier(caso)
+    cadastro = dossie["content"]["opponent_registry"]
+    assert cadastro[0]["fields"]["razao_social"] == (
+        "BETA FICTICIA COMERCIO LTDA")
+    assert cadastro[0]["raw_sha256"]
+
+
+def test_dossie_sem_pesquisa_diz_o_que_falta_rodar(service, caso):
+    """Seção vazia sem explicação faz o Fable supor que não há o que
+    comparar, em vez de rodar a coleta."""
+    dossie = service.get_evidence_dossier(caso)
+    assert "rode `research_start`" in dossie["content"]["report"]
+    assert dossie["content"]["opponent_registry"] == []
+
+
+def test_dado_nao_coletado_aparece_como_ausencia_no_relatorio(service, caso):
+    _ligar_clientes(service)
+    service.run_public_research(
+        caso, actor="teste", client_mark={"sinal": "ALFAMARK TESTE"},
+        opponent_mark={"sinal": "BETAMARK TESTE"})
+    relatorio = service.get_evidence_dossier(caso)["content"]["report"]
+    assert "**não coletado**" in relatorio
+    assert "nunca divergência" in relatorio

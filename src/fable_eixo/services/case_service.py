@@ -60,9 +60,15 @@ ACTIVE_MODULES = {PieceType.MANIS}
 class CaseService:
     def __init__(self, store: CaseStore, drive: DriveClient,
                  work_root: str | Path, *,
-                 office=None, letterhead_file=None) -> None:
+                 office=None, letterhead_file=None,
+                 artifact_storage: Optional[DriveClient] = None) -> None:
         self.store = store
         self.drive = drive
+        # Onde ficam os artefatos que o sistema produz. Separado do Drive
+        # porque o que Guilherme envia e o que o sistema devolve não
+        # precisam morar no mesmo lugar — e a conta de serviço do Google
+        # lê bem, mas não grava em Drive pessoal.
+        self.artifact_storage = artifact_storage or drive
         self.work_root = Path(work_root)
         self.work_root.mkdir(parents=True, exist_ok=True)
         self.apol = ApolAssistedUploadAdapter(
@@ -420,8 +426,8 @@ class CaseService:
                 subfolder = ("05_validacao"
                              if art.kind == ArtifactKind.RELATORIO_VALIDACAO
                              else "04_rascunhos")
-                stored = self.drive.store_file(case_id, subfolder,
-                                               art.storage_path)
+                stored = self.artifact_storage.store_file(
+                    case_id, subfolder, art.storage_path)
             d = art.model_dump(mode="json")
             if stored:
                 d["restricted_link"] = stored.restricted_link

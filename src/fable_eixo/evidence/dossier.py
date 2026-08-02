@@ -87,12 +87,20 @@ class DossierBuilder:
             ],
         }
 
+        # Cadastro da oponente coletado em fonte aberta. Fica em arquivo
+        # próprio para o Fable citar razão social, situação e CNAE sem ter
+        # de garimpar no índice de fontes.
+        company = self.store.get_records(case_id, "company_registry")
+
         paths = {
             "case_facts": out / "case_facts.json",
             "evidence_index": out / "evidence_index.json",
             "comparison_matrix": out / "comparison_matrix.json",
+            "opponent_registry": out / "opponent_registry.json",
             "open_questions": out / "open_questions.json",
         }
+        paths["opponent_registry"].write_text(
+            json.dumps(company, ensure_ascii=False, indent=2), "utf-8")
         paths["case_facts"].write_text(
             json.dumps(facts, ensure_ascii=False, indent=2), "utf-8")
         paths["evidence_index"].write_text(
@@ -154,11 +162,52 @@ class DossierBuilder:
             lines.append(
                 f"- `{e['evidence_id']}` [{e['kind']}] {e['description']} "
                 f"(sha256 {e['sha256'][:12]}…{derived})")
+        lines += ["", "## Matriz comparativa", ""]
+        if not comparisons:
+            lines.append("Nenhuma comparação registrada — rode "
+                         "`research_start` com os dados dos dois sinais.")
+        for matriz in comparisons:
+            lines += DossierBuilder._render_comparison(matriz)
         lines += ["", "## Pendências e conflitos", "",
                   "```json",
                   json.dumps(open_questions, ensure_ascii=False, indent=2),
                   "```", ""]
         return "\n".join(lines)
+
+    @staticmethod
+    def _render_comparison(matriz: dict) -> list[str]:
+        """A matriz em texto, com a fronteira dita em toda leitura.
+
+        O aviso não é decoração: sem ele, uma tabela de coincidências é
+        lida como se tivesse concluído colidência — e ninguém concluiu.
+        """
+        linhas = ["| Campo | Cliente | Oponente | Coincide |",
+                  "|---|---|---|---|"]
+        for linha in matriz.get("rows", []):
+            coincide = {True: "sim", False: "não",
+                        None: "**não coletado**"}[linha.get("match")]
+            linhas.append(
+                f"| {linha['label']} | {linha.get('client_value') or '—'} "
+                f"| {linha.get('opponent_value') or '—'} | {coincide} |")
+
+        sobreposicao = matriz.get("textual_overlap") or {}
+        anterioridade = matriz.get("anteriority") or {}
+        anterior = anterioridade.get("earlier") or "não apurado"
+        dias = anterioridade.get("days_apart")
+        linhas += [
+            "",
+            f"Trecho de texto em comum — prefixo: "
+            f"`{sobreposicao.get('common_prefix') or '—'}` · sufixo: "
+            f"`{sobreposicao.get('common_suffix') or '—'}`",
+            f"Depósito anterior: **{anterior}**"
+            + (f" (diferença de {dias} dias)" if dias is not None else ""),
+            "",
+            "> Esta matriz é **insumo**, não parecer. Colidência, risco de "
+            "confusão, afinidade mercadológica e distintividade são juízo "
+            "jurídico e não foram avaliados aqui. `não coletado` significa "
+            "dado ausente, nunca divergência.",
+        ]
+        return linhas
 
 
 COMPARISON_FACTORS = [
