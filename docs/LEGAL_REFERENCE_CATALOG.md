@@ -5,14 +5,14 @@ verificação é uma **fotografia temporal** — revalidar antes da primeira pe�
 real e sempre que houver indício de mudança. Itens `PENDENTE` são bloqueados
 no validador determinístico (`citation_status_check`).
 
-## Fontes oficiais — status VERIFICADA (fotografia de 31/07/2026)
+## Fontes oficiais — status VERIFICADA (revalidada em 03/08/2026)
 
 | ID | Fonte | URL | Assunto | Data de consulta | Validade |
 |---|---|---|---|---|---|
-| LEG-001 | Lei nº 9.279/1996 (LPI), art. 158 § 1º | https://www.planalto.gov.br/ccivil_03/leis/l9279.htm | manifestação do depositante em 60 dias após intimação da oposição | 31/07/2026 | revalidar antes de peça real |
-| LEG-002 | Manual de Marcas do INPI — página inicial | https://manualdemarcas.inpi.gov.br/projects/manual/wiki/Manual_de_Marcas | versão vigente; última atualização informada 23/06/2026 | 31/07/2026 | revalidar antes de peça real |
-| LEG-003 | Manual de Marcas — item 5.11 (disponibilidade) | https://manualdemarcas.inpi.gov.br/projects/manual/wiki/5%C2%B711_An%C3%A1lise_do_requisito_da_disponibilidade_do_sinal_marc%C3%A1rio | 5.11.1 gráfico/fonético/ideológico; 5.11.2 afinidade; 5.11.3 elementos desgastados | 31/07/2026 | revalidar antes de peça real |
-| LEG-004 | Serviço "Manifestação" — código 339 | https://www.gov.br/pt-br/servicos/solicitar-o-registro-de-marca-de-produto-ou-servico | código da petição de manifestação | 31/07/2026 | confirmar novamente no fluxo real |
+| LEG-001 | Lei nº 9.279/1996 (LPI), art. 158 § 1º | https://www.planalto.gov.br/ccivil_03/leis/l9279.htm | manifestação do depositante em 60 dias após intimação da oposição | 03/08/2026 | revalidada por Guilherme; reconferir a cada peça |
+| LEG-002 | Manual de Marcas do INPI — página inicial | https://manualdemarcas.inpi.gov.br/projects/manual/wiki/Manual_de_Marcas | versão vigente; última atualização informada 23/06/2026 | 03/08/2026 | revalidada por Guilherme; reconferir a cada peça |
+| LEG-003 | Manual de Marcas — item 5.11 (disponibilidade) | https://manualdemarcas.inpi.gov.br/projects/manual/wiki/5%C2%B711_An%C3%A1lise_do_requisito_da_disponibilidade_do_sinal_marc%C3%A1rio | 5.11.1 gráfico/fonético/ideológico; 5.11.2 afinidade; 5.11.3 elementos desgastados | 03/08/2026 | revalidada por Guilherme; reconferir a cada peça |
+| LEG-004 | Serviço "Manifestação" — código 339 | https://www.gov.br/pt-br/servicos/solicitar-o-registro-de-marca-de-produto-ou-servico | código da petição de manifestação | 03/08/2026 | revalidada por Guilherme; reconferir a cada peça |
 
 ## Quarentena — status PENDENTE (uso em peça PROIBIDO)
 

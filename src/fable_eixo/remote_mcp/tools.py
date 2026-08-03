@@ -91,6 +91,7 @@ TOOL_ANNOTATIONS: dict[str, dict] = {
     "apol_get_collection_status": {"readOnlyHint": True},
     "case_get_evidence_text": {"readOnlyHint": True},
     "legal_sources_list": {"readOnlyHint": True},
+    "letterhead_audit": {"readOnlyHint": True},
     "case_register_facts": {"readOnlyHint": False},
     "apol_cloud_browser_start": {"readOnlyHint": False},
     "research_start": {"readOnlyHint": False},
@@ -266,6 +267,20 @@ class FableTools:
             return _ok(**load_catalog(raiz).to_dict())
         except LegalCatalogError as exc:
             return _err(FableError(str(exc)))
+
+    def letterhead_audit(self, ctx: AuthContext) -> dict:
+        """Mede o layout dos modelos aprovados na pasta do Drive."""
+        from ..documents.letterhead_audit import (
+            LetterheadAuditError,
+            audit_from_drive,
+        )
+        try:
+            return _ok(**audit_from_drive(self.service.drive))
+        except Exception as exc:  # noqa: BLE001 — devolvido ao Fable
+            if isinstance(exc, LetterheadAuditError):
+                return _err(FableError(str(exc)))
+            return _err(FableError(
+                f"Não foi possível auditar os modelos: {exc}"))
 
     def case_register_facts(self, ctx: AuthContext, case_id: str,
                             facts: list) -> dict:
