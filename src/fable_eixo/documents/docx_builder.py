@@ -46,9 +46,9 @@ ASSETS_DIR = Path(__file__).resolve().parents[3] / \
     "templates" / "manis" / "assets"
 HEADER_IMAGE = ASSETS_DIR / "timbre_cabecalho.png"
 FOOTER_IMAGE = ASSETS_DIR / "timbre_rodape.png"
-# Larguras do timbre: o logotipo não ocupa a largura toda; a faixa do
-# rodapé, sim, acompanha a coluna de texto definida pelas margens.
-HEADER_IMAGE_WIDTH_CM = 4.0
+# Larguras e ancoragem do timbre vivem em letterhead_metrics.json, para
+# ajustar sem mexer em código quando a medida exata chegar da auditoria.
+HEADER_IMAGE_WIDTH_CM = 4.6
 
 
 def letterhead_metrics(path: Path = LETTERHEAD_METRICS_FILE) -> dict:
@@ -203,13 +203,16 @@ class DocxBuilder:
         ter timbre.
         """
         validated = letterhead_validated(self.letterhead_file)
+        layout = letterhead_metrics().get("letterhead_layout") or {}
         nome = self.office.raw["office"]["display_name"]
         for section in doc.sections:
             header_p = section.header.paragraphs[0]
             header_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             if HEADER_IMAGE.exists():
                 header_p.add_run().add_picture(
-                    str(HEADER_IMAGE), width=Cm(HEADER_IMAGE_WIDTH_CM))
+                    str(HEADER_IMAGE),
+                    width=Cm(layout.get("header_image_width_cm")
+                             or HEADER_IMAGE_WIDTH_CM))
             else:
                 header_p.add_run(nome).bold = True
             if not validated:
@@ -218,18 +221,31 @@ class DocxBuilder:
                 aviso.add_run(DRAFT_BANNER).bold = True
 
             footer_p = section.footer.paragraphs[0]
-            footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             if FOOTER_IMAGE.exists():
-                # subtrair Length devolve int em EMU; reembrulhar para
-                # voltar a ter a conversão para centímetros
-                largura_cm = Emu(section.page_width - section.left_margin
-                                 - section.right_margin).cm
+                # A faixa sangra até as bordas: ocupa a página inteira e
+                # recua a margem esquerda, senão fica encolhida no meio da
+                # coluna de texto — foi assim que saiu na primeira versão.
+                if layout.get("footer_full_page_width"):
+                    largura_cm = Emu(section.page_width).cm
+                    footer_p.paragraph_format.left_indent = Emu(
+                        -section.left_margin)
+                else:
+                    largura_cm = (layout.get("footer_image_width_cm")
+                                  or Emu(section.page_width
+                                         - section.left_margin
+                                         - section.right_margin).cm)
+                footer_p.alignment = WD_ALIGN_PARAGRAPH.LEFT
                 footer_p.add_run().add_picture(str(FOOTER_IMAGE),
                                                width=Cm(largura_cm))
-                linha = section.footer.add_paragraph()
-                linha.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                linha.add_run(STATUS_LINE).font.size = Pt(7)
+                # A linha de status não é decoração: todo documento gerado
+                # tem de dizer que aguarda validação humana. Ela não existe
+                # na papelaria de Guilherme porque lá as peças já estão
+                # assinadas — aqui, nunca estão.
+                status = section.footer.add_paragraph()
+                status.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                status.add_run(STATUS_LINE).font.size = Pt(6)
             else:
+                footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 footer_p.add_run(STATUS_LINE)
 
     @staticmethod

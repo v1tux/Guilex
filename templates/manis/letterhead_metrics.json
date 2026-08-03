@@ -32,5 +32,13 @@
     "note": "PENDENTE DE REMEDIÇÃO pelo mesmo motivo."
   },
   "pending": "Falta o texto do cabeçalho e do rodapé. A auditoria não o extrai de propósito — os modelos são peças reais de clientes, e o rodapé pode conter dado do caso. O texto vem de Guilherme, e é montado a partir dos dados oficiais já confirmados.",
-  "geometry_status": "CONFERIDA — página, margens e fonte foram medidas corretamente e são idênticas nos cinco modelos."
+  "geometry_status": "CONFERIDA — página, margens e fonte foram medidas corretamente e são idênticas nos cinco modelos.",
+  "letterhead_layout": {
+    "header_image_width_cm": 4.6,
+    "header_align": "CENTER",
+    "footer_image_width_cm": null,
+    "footer_full_page_width": true,
+    "footer_align": "LEFT",
+    "note": "Aproximação a partir das capturas do documento validado que Guilherme enviou. A faixa do rodapé sangra até as bordas da página, por isso ocupa a largura total e recua o valor da margem esquerda. Substituir por medida exata assim que a auditoria rodar com header_image_geometry — o DOCX guarda a extensão em EMU e não há por que estimar no olho."
+  }
 }

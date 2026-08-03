@@ -64,9 +64,13 @@ class ModelMetrics:
     header_paragraphs: int = 0
     header_tables: int = 0
     header_images: int = 0
+    header_image_geometry: list = field(default_factory=list)
+    header_alignment: list = field(default_factory=list)
     footer_paragraphs: int = 0
     footer_tables: int = 0
     footer_images: int = 0
+    footer_image_geometry: list = field(default_factory=list)
+    footer_alignment: list = field(default_factory=list)
     body_paragraphs: int = 0
     styles_used: list[str] = field(default_factory=list)
 
@@ -84,9 +88,13 @@ class ModelMetrics:
             "header_paragraphs": self.header_paragraphs,
             "header_tables": self.header_tables,
             "header_images": self.header_images,
+            "header_image_geometry": self.header_image_geometry,
+            "header_alignment": self.header_alignment,
             "footer_paragraphs": self.footer_paragraphs,
             "footer_tables": self.footer_tables,
             "footer_images": self.footer_images,
+            "footer_image_geometry": self.footer_image_geometry,
+            "footer_alignment": self.footer_alignment,
             "body_paragraphs": self.body_paragraphs,
             "styles_used": self.styles_used,
         }
@@ -110,6 +118,37 @@ def _contar_imagens(parte) -> int:
 
 def _contar_tabelas(parte) -> int:
     return len(getattr(parte, "tables", []) or [])
+
+
+EMU_POR_CM = 360000
+
+
+def _geometria_das_imagens(parte) -> list[dict]:
+    """Tamanho e posição de cada imagem do cabeçalho/rodapé.
+
+    Sem isto o timbre é reconstruído no olho, a partir de captura de tela —
+    e sai desproporcional. O DOCX guarda a extensão exata em EMU; é só ler.
+    """
+    import re
+
+    xml = parte._element.xml if hasattr(parte, "_element") else ""
+    imagens = []
+    for cx, cy in re.findall(r'<wp:extent cx="(\d+)" cy="(\d+)"', xml):
+        imagens.append({
+            "width_cm": round(int(cx) / EMU_POR_CM, 2),
+            "height_cm": round(int(cy) / EMU_POR_CM, 2),
+        })
+    return imagens
+
+
+def _alinhamento(parte) -> list[str]:
+    """Alinhamento dos parágrafos do cabeçalho/rodapé, em ordem."""
+    nomes = []
+    for paragrafo in getattr(parte, "paragraphs", []):
+        alinhamento = paragrafo.alignment
+        nomes.append(alinhamento.name if alinhamento is not None
+                     else "HERDADO")
+    return nomes
 
 
 def extract_metrics(conteudo: bytes, file_name: str) -> ModelMetrics:
@@ -142,9 +181,15 @@ def extract_metrics(conteudo: bytes, file_name: str) -> ModelMetrics:
         header_paragraphs=len(secao.header.paragraphs) if secao else 0,
         header_tables=_contar_tabelas(secao.header) if secao else 0,
         header_images=_contar_imagens(secao.header) if secao else 0,
+        header_image_geometry=(_geometria_das_imagens(secao.header)
+                               if secao else []),
+        header_alignment=_alinhamento(secao.header) if secao else [],
         footer_paragraphs=len(secao.footer.paragraphs) if secao else 0,
         footer_tables=_contar_tabelas(secao.footer) if secao else 0,
         footer_images=_contar_imagens(secao.footer) if secao else 0,
+        footer_image_geometry=(_geometria_das_imagens(secao.footer)
+                               if secao else []),
+        footer_alignment=_alinhamento(secao.footer) if secao else [],
         body_paragraphs=len(documento.paragraphs),
         styles_used=sorted({p.style.name for p in documento.paragraphs
                             if p.style is not None}),
