@@ -34,8 +34,13 @@ ALLOWED_SUFFIXES = {".md", ".py", ".yaml", ".yml", ".json", ".sql", ".toml",
 BINARY_FORBIDDEN = {".docx", ".pdf", ".xlsx", ".zip", ".png", ".jpg",
                     ".jpeg", ".p12", ".pem", ".key", ".sqlite3", ".db"}
 
-# Diretórios com binários fictícios permitidos (fixtures de teste geradas)
-FIXTURE_DIRS = {"tests/fixtures_fictitious"}
+# Diretórios com binários permitidos.
+#  - fixtures de teste geradas, com dados claramente fictícios;
+#  - identidade visual do escritório (logotipo do cabeçalho e faixa do
+#    rodapé). São do próprio escritório, não de cliente, e o template
+#    precisa deles para renderizar o timbre. Versionados aqui, o timbre não
+#    depende de leitura do Drive na hora de gerar a peça.
+FIXTURE_DIRS = {"tests/fixtures_fictitious", "templates/manis/assets"}
 
 
 def tracked_and_staged_files() -> list[Path]:

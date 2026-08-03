@@ -18,7 +18,7 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Cm, Mm, Pt
+from docx.shared import Cm, Emu, Mm, Pt
 from PIL import Image
 
 from ..domain.errors import SignatureProhibited
@@ -42,6 +42,13 @@ def letterhead_status(path: Path = LETTERHEAD_STATUS_FILE) -> dict:
 
 LETTERHEAD_METRICS_FILE = Path(__file__).resolve().parents[3] / \
     "templates" / "manis" / "letterhead_metrics.json"
+ASSETS_DIR = Path(__file__).resolve().parents[3] / \
+    "templates" / "manis" / "assets"
+HEADER_IMAGE = ASSETS_DIR / "timbre_cabecalho.png"
+FOOTER_IMAGE = ASSETS_DIR / "timbre_rodape.png"
+# Larguras do timbre: o logotipo não ocupa a largura toda; a faixa do
+# rodapé, sim, acompanha a coluna de texto definida pelas margens.
+HEADER_IMAGE_WIDTH_CM = 4.0
 
 
 def letterhead_metrics(path: Path = LETTERHEAD_METRICS_FILE) -> dict:
@@ -188,23 +195,42 @@ class DocxBuilder:
         style.font.size = Pt(fonte.get("size_pt", 12))
 
     def _header_footer(self, doc: Document) -> None:
+        """Timbre oficial: logotipo no topo, faixa de contato no rodapé.
+
+        As imagens são a papelaria do escritório, versionada em
+        ``templates/manis/assets``. Faltando o arquivo, cai para o nome do
+        escritório em texto — peça sem timbre é melhor que peça que finge
+        ter timbre.
+        """
         validated = letterhead_validated(self.letterhead_file)
+        nome = self.office.raw["office"]["display_name"]
         for section in doc.sections:
             header_p = section.header.paragraphs[0]
             header_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            if validated:
-                # O template canônico validado substituirá este bloco pela
-                # reprodução fiel do timbre aprovado.
-                header_p.add_run(
-                    self.office.raw["office"]["display_name"]).bold = True
+            if HEADER_IMAGE.exists():
+                header_p.add_run().add_picture(
+                    str(HEADER_IMAGE), width=Cm(HEADER_IMAGE_WIDTH_CM))
             else:
-                run = header_p.add_run(
-                    f"{self.office.raw['office']['display_name']} — "
-                    f"{DRAFT_BANNER}")
-                run.bold = True
+                header_p.add_run(nome).bold = True
+            if not validated:
+                aviso = section.header.add_paragraph()
+                aviso.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                aviso.add_run(DRAFT_BANNER).bold = True
+
             footer_p = section.footer.paragraphs[0]
             footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            footer_p.add_run(STATUS_LINE)
+            if FOOTER_IMAGE.exists():
+                # subtrair Length devolve int em EMU; reembrulhar para
+                # voltar a ter a conversão para centímetros
+                largura_cm = Emu(section.page_width - section.left_margin
+                                 - section.right_margin).cm
+                footer_p.add_run().add_picture(str(FOOTER_IMAGE),
+                                               width=Cm(largura_cm))
+                linha = section.footer.add_paragraph()
+                linha.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                linha.add_run(STATUS_LINE).font.size = Pt(7)
+            else:
+                footer_p.add_run(STATUS_LINE)
 
     @staticmethod
     def _add_runs(paragraph, text: str, bold_fragments: list[str]) -> None:

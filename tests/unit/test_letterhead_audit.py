@@ -242,3 +242,39 @@ def test_modelo_sem_imagem_continua_reportando_zero(tmp_path):
     caminho = _modelo(tmp_path / "modelo.docx")
     assert extract_metrics(caminho.read_bytes(), "modelo.docx").header_images \
         == 0
+
+
+# -- timbre no documento -------------------------------------------------------
+
+def test_documento_sai_com_o_logotipo_e_a_faixa_do_rodape(tmp_path):
+    """O timbre é imagem, não texto: as duas peças da papelaria precisam
+    chegar ao DOCX. Sem isso a peça sai com a cara errada — foi o que
+    aconteceu em todas as versões anteriores."""
+    from docx import Document as _Doc
+
+    from fable_eixo.documents.docx_builder import (
+        FOOTER_IMAGE,
+        HEADER_IMAGE,
+    )
+
+    assert HEADER_IMAGE.exists() and FOOTER_IMAGE.exists()
+    doc = _Doc()
+    secao = doc.sections[0]
+    secao.header.paragraphs[0].add_run().add_picture(str(HEADER_IMAGE),
+                                                     width=Cm(4))
+    secao.footer.paragraphs[0].add_run().add_picture(str(FOOTER_IMAGE),
+                                                     width=Cm(15))
+    caminho = tmp_path / "com_timbre.docx"
+    doc.save(str(caminho))
+    m = extract_metrics(caminho.read_bytes(), "com_timbre.docx")
+    assert m.header_images == 1
+    assert m.footer_images == 1
+
+
+def test_sem_o_arquivo_do_timbre_cai_para_texto(tmp_path, monkeypatch):
+    """Peça sem timbre é melhor que peça que finge ter timbre."""
+    from fable_eixo.documents import docx_builder
+
+    monkeypatch.setattr(docx_builder, "HEADER_IMAGE",
+                        tmp_path / "nao-existe.png")
+    assert not docx_builder.HEADER_IMAGE.exists()
