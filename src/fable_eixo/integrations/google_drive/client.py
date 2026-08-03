@@ -92,6 +92,17 @@ class DriveClient(abc.ABC):
     @abc.abstractmethod
     def download(self, file_id: str) -> bytes: ...
 
+    def list_reference_models(self) -> list[RemoteFile]:
+        """Modelos aprovados em ``00_REFERENCIAS_E_MODELOS``.
+
+        Padrão que recusa: nem todo armazenamento guarda os modelos, e
+        devolver lista vazia faria a auditoria do timbre concluir que
+        Guilherme não enviou nada.
+        """
+        raise DriveError(
+            f"{type(self).__name__} não guarda os modelos aprovados — eles "
+            "vivem na pasta de referências do Drive dedicado.")
+
 
 class LocalMockDrive(DriveClient):
     """Mock local. Nunca usar em produção; links não são reais."""
@@ -134,8 +145,14 @@ class LocalMockDrive(DriveClient):
         # Drive (permissão por usuário, nunca público permanente).
         return f"mockdrive://restricted/{file_id}"
 
+    def list_reference_models(self) -> list[RemoteFile]:
+        return self._listar(self.root / "00_REFERENCIAS_E_MODELOS")
+
     def list_files(self, case_id: str, subfolder: str) -> list[RemoteFile]:
-        folder = (self.root / "01_EM_PROCESSAMENTO" / case_id / subfolder)
+        return self._listar(
+            self.root / "01_EM_PROCESSAMENTO" / case_id / subfolder)
+
+    def _listar(self, folder: Path) -> list[RemoteFile]:
         if not folder.exists():
             return []
         arquivos = []
@@ -394,10 +411,24 @@ class GoogleDriveClient(DriveClient):
 
     # -- leitura do que Guilherme enviou ---------------------------------------------
 
+    def list_reference_models(self) -> list[RemoteFile]:
+        """Modelos aprovados na pasta de referências, na raiz do Drive."""
+        pasta = self._find_child(self.root_folder_id,
+                                 "00_REFERENCIAS_E_MODELOS")
+        if not pasta:
+            raise DriveError(
+                "Pasta '00_REFERENCIAS_E_MODELOS' não encontrada dentro de "
+                f"{self.root_folder_id}. Crie-a na raiz FABLE_EIXO e envie "
+                "os modelos aprovados para lá.")
+        return self._listar_pasta(pasta)
+
     def list_files(self, case_id: str, subfolder: str) -> list[RemoteFile]:
         """Lista o que foi enviado à pasta do caso (modo assistido)."""
         case_folder = self.ensure_case_folders(case_id)
         folder_id = self._ensure_folder(case_folder, subfolder)
+        return self._listar_pasta(folder_id)
+
+    def _listar_pasta(self, folder_id: str) -> list[RemoteFile]:
         data = self._request(
             "GET", f"{DRIVE_API}/files",
             headers=self._headers(),

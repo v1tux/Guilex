@@ -14,7 +14,7 @@
     "city_state": "Florianópolis/SC",
     "email": "contato@eixointelectual.com.br",
     "street_address": "Rua Doutor Carlos Corrêa, nº 141, Sala 503, Condomínio Edifício Somma Tower, Bairro Agronômica, Florianópolis/SC, CEP 88025-250",
-    "phone": null,
+    "phone": "+55 48 8878-2323",
     "website": "https://www.eixointelectual.com.br/"
   },
   "signature_block": {
@@ -26,6 +26,6 @@
   "confirmation": {
     "confirmed_by": null,
     "confirmed_at": null,
-    "notes": "Endereço e site informados por Guilherme em 01/08/2026. Telefone continua null: não foi informado, e número de contato não se deduz. Faltam a confirmação expressa das inscrições da OAB (PR 102.296 e SC 61.362-A) e do e-mail, ambos herdados do prompt legado e nunca confirmados na fonte."
+    "notes": "Endereço, site e telefone informados por Guilherme (01–03/08/2026). validation_status segue PENDING porque as inscrições da OAB (PR 102.296 e SC 61.362-A) e o e-mail vieram do prompt legado e ainda não foram conferidos na fonte por ele. Número de OAB errado em peça protocolada não é erro cosmético — por isso o gate não cai por partes."
   }
 }

@@ -27,7 +27,7 @@ def test_le_as_fontes_liberadas_do_catalogo():
     lpi = catalogo.verified[0]
     assert "9.279" in lpi.title
     assert lpi.url.startswith("https://www.planalto.gov.br")
-    assert lpi.checked_at == "31/07/2026"
+    assert lpi.checked_at == "03/08/2026"  # revalidada por Guilherme
     assert lpi.citable is True
 
 

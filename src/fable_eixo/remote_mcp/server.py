@@ -173,6 +173,22 @@ def build_mcp_server(tools: FableTools, get_context,
         """
         return tools.legal_sources_list(ctx())
 
+    @make("letterhead_audit", None)
+    def letterhead_audit() -> dict:
+        """[leitura] Mede o layout dos modelos aprovados no Drive.
+
+        Lê os DOCX de `00_REFERENCIAS_E_MODELOS` e devolve margens, tamanho
+        de página, fontes e presença de cabeçalho/rodapé e imagens — o que
+        é preciso para construir o timbre canônico.
+
+        **Só estrutura sai daqui.** Os modelos são peças reais de clientes:
+        nenhum texto do corpo, nome, número de processo ou prova entra no
+        relatório. Arquivo cujo hash não bate com nenhum modelo aprovado
+        aparece marcado; quem decide se é versão nova ou arquivo errado é
+        Guilherme.
+        """
+        return tools.letterhead_audit(ctx())
+
     @make("case_register_facts", None)
     def case_register_facts(case_id: str,
                             facts: list[FactDeclaration]) -> dict:
