@@ -155,9 +155,15 @@ class PublicResearchRunner:
         evidence_id = (self._coletar_imagem(case_id, mark_image_url, notas)
                        if mark_image_url else None)
         if not mark_image_url:
-            notas.append("URL da imagem do sinal não informada: marca "
-                         "nominativa não tem imagem, e essa ausência "
-                         "precisa ser confirmada, não presumida.")
+            # A redação anterior citava "marca nominativa" ao explicar a
+            # ausência, e foi lida como se o runtime tivesse apurado que a
+            # marca é nominativa — coisa que ele não tem como saber. Não
+            # informar URL não diz nada sobre a forma de apresentação.
+            notas.append(
+                "URL da imagem do sinal não informada: nada foi baixado. "
+                "Não informar a URL não diz qual é a forma de apresentação "
+                "do sinal — se for figurativa ou mista, há imagem oficial a "
+                "coletar. Confirme a apresentação no material do caso.")
 
         comparison_id = None
         if client_mark and opponent_mark:
