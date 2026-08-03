@@ -41,3 +41,17 @@ python scripts/secret_scan.py         # varredura de segredos antes do PR
 - Artefatos temporários somente em `runtime/` (gitignored).
 - Toda ferramenta MCP valida entrada, exige autenticação e registra auditoria.
 - Antes de abrir PR: rodar `python scripts/secret_scan.py` e a suíte completa.
+
+## Fluxo de entrega (definido por Guilherme em 02/08/2026)
+
+- **Abrir o PR sempre, sem perguntar.** Terminou o trabalho, abre o PR e
+  avisa que está pronto para merge. Não pedir autorização para abrir.
+- **Conferência dupla antes de avisar.** Nunca dizer que está pronto sem
+  antes verificar que nada quebra: suíte completa, varredura de segredos,
+  schemas exportados em dia e uma releitura do que foi feito procurando o
+  que o teste não cobriu. Se a releitura achar algo, corrigir antes de
+  avisar — não avisar e corrigir depois.
+- Contrato do MCP: ao mexer numa ferramenta em `remote_mcp/tools.py`,
+  conferir o invólucro correspondente em `remote_mcp/server.py`. Foi essa
+  divergência que quebrou `research_start` em produção sem nenhum teste
+  reclamar, porque os testes chamavam `FableTools` direto.

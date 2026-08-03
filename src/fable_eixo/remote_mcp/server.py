@@ -25,6 +25,7 @@ from .tools import (
     TOOL_ANNOTATIONS,
     FableTools,
     FactDeclaration,
+    MarkData,
     UploadDeclaration,
 )
 
@@ -106,9 +107,38 @@ def build_mcp_server(tools: FableTools, get_context,
 
     @make("research_start", None)
     def research_start(case_id: str,
-                       target_urls: Optional[list[str]] = None) -> dict:
-        """[escrita] Inicia investigação de fontes públicas; retorna job_id."""
-        return tools.research_start(ctx(), case_id, target_urls)
+                       opponent_cnpj: Optional[str] = None,
+                       mark_image_url: Optional[str] = None,
+                       client_mark: Optional[MarkData] = None,
+                       opponent_mark: Optional[MarkData] = None) -> dict:
+        """[escrita] Coleta as fontes públicas do caso — sem APOL, sem login.
+
+        `opponent_cnpj`: traz razão social, situação cadastral, CNAE e
+        quadro societário da oponente na base pública da Receita.
+        `mark_image_url`: baixa a imagem oficial do sinal da oponente e a
+        registra como prova, com hash e origem.
+        `client_mark`/`opponent_mark`: dados dos dois sinais, para a matriz
+        comparativa.
+
+        **Passe os alvos explicitamente.** Esta ferramenta não garimpa CNPJ
+        nos fatos do dossiê: fato registrado é interpretação, alvo de
+        consulta é instrução — deduzir um do outro consultaria número
+        errado sem ninguém ter pedido.
+
+        Cada coleta é independente: o que falhar volta em `notes` com o
+        motivo. Leia as notas antes de seguir; coleta parcial não pode ser
+        apresentada como completa.
+        """
+        return tools.research_start(
+            ctx(), case_id,
+            opponent_cnpj=opponent_cnpj,
+            mark_image_url=mark_image_url,
+            client_mark=(client_mark.model_dump(mode="json",
+                                                exclude_none=True)
+                         if client_mark is not None else None),
+            opponent_mark=(opponent_mark.model_dump(mode="json",
+                                                    exclude_none=True)
+                           if opponent_mark is not None else None))
 
     @make("job_get_status", None)
     def job_get_status(job_id: str) -> dict:

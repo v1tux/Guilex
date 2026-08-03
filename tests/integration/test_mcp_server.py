@@ -177,3 +177,108 @@ def test_origem_invalida_lista_os_valores_aceitos(service, owner_ctx,
     assert resposta["ok"] is False
     assert "APOL_USER_EXPORT" in resposta["error"]["message"]
     assert resposta["error"]["details"]["valores_aceitos"]
+
+
+# -- o invólucro MCP não pode divergir da ferramenta ---------------------------
+
+@pytest.mark.anyio
+async def test_schema_expoe_os_alvos_da_pesquisa_publica(app):
+    """O invólucro do MCP tinha ficado com a assinatura antiga
+    (`target_urls`) depois que a ferramenta ganhou alvos explícitos. O
+    Fable via o schema velho, chamava sem CNPJ e recebia "não informado" —
+    e o pior: `target_urls` caía em `opponent_cnpj` por posição."""
+    async with running_client(app) as client:
+        await client.post("/mcp", json=_rpc("initialize", INIT_PARAMS),
+                          headers={**MCP_HEADERS, **AUTH})
+        resp = await client.post("/mcp", json=_rpc("tools/list", id_=2),
+                                 headers={**MCP_HEADERS, **AUTH})
+    ferramentas = {t["name"]: t for t in resp.json()["result"]["tools"]}
+    propriedades = (ferramentas["research_start"]["inputSchema"]
+                    ["properties"])
+    assert "target_urls" not in propriedades
+    for alvo in ("opponent_cnpj", "mark_image_url", "client_mark",
+                 "opponent_mark"):
+        assert alvo in propriedades, f"{alvo} ausente do schema"
+    schema = json.dumps(ferramentas["research_start"])
+    for campo in ("sinal", "apresentacao", "classe_nice", "data_deposito"):
+        assert campo in schema, f"{campo} ausente do schema do sinal"
+
+
+@pytest.mark.anyio
+async def test_todo_parametro_do_involucro_existe_na_ferramenta(app):
+    """Guarda geral: cada parâmetro exposto pelo MCP tem de existir na
+    ferramenta correspondente. Foi a ausência desta conferência que deixou
+    `research_start` divergir em produção sem nenhum teste reclamar — os
+    testes chamavam FableTools direto, nunca o invólucro."""
+    import inspect
+
+    from fable_eixo.remote_mcp.tools import FableTools
+
+    async with running_client(app) as client:
+        await client.post("/mcp", json=_rpc("initialize", INIT_PARAMS),
+                          headers={**MCP_HEADERS, **AUTH})
+        resp = await client.post("/mcp", json=_rpc("tools/list", id_=2),
+                                 headers={**MCP_HEADERS, **AUTH})
+
+    divergencias = []
+    for ferramenta in resp.json()["result"]["tools"]:
+        metodo = getattr(FableTools, ferramenta["name"], None)
+        assert metodo is not None, f"{ferramenta['name']} sem implementação"
+        aceitos = set(inspect.signature(metodo).parameters) - {"self", "ctx"}
+        expostos = set(ferramenta["inputSchema"].get("properties") or {})
+        sobrando = expostos - aceitos
+        if sobrando:
+            divergencias.append(f"{ferramenta['name']}: {sorted(sobrando)}")
+    assert divergencias == [], (
+        "o invólucro do MCP expõe parâmetros que a ferramenta não recebe: "
+        + "; ".join(divergencias))
+
+
+@pytest.mark.anyio
+async def test_pesquisa_publica_recebe_os_alvos_pela_chamada_do_mcp(
+        app, service, fict_intake):
+    """Contrato ponta a ponta pela camada que o Fable usa de fato.
+
+    O bug do invólucro só apareceu em produção porque os testes chamavam
+    FableTools direto. Aqui a chamada entra pelo MCP, como entra a do
+    Fable: se o alvo não chegar ao runner, a nota volta dizendo que o CNPJ
+    não foi informado — que foi exatamente o sintoma relatado.
+    """
+    from fable_eixo.integrations.public_web.company_registry import (
+        CompanyRegistryClient,
+    )
+
+    caso = service.create_case(fict_intake, actor="teste").case_id
+    service.research._company = CompanyRegistryClient(
+        transport=httpx.MockTransport(
+            lambda r: httpx.Response(200, json={
+                "razao_social": "BETA FICTICIA COMERCIO LTDA",
+                "descricao_situacao_cadastral": "ATIVA",
+                "nome_fantasia": "BETAMARK",
+                "data_inicio_atividade": "2019-03-11",
+                "cnae_fiscal": 4761003,
+                "cnae_fiscal_descricao": "Comércio ficticio",
+                "municipio": "FLORIANOPOLIS", "uf": "SC",
+                "natureza_juridica": "206-2", "qsa": []})))
+
+    async with running_client(app) as client:
+        await client.post("/mcp", json=_rpc("initialize", INIT_PARAMS),
+                          headers={**MCP_HEADERS, **AUTH})
+        resp = await client.post("/mcp", json=_rpc("tools/call", {
+            "name": "research_start",
+            "arguments": {
+                "case_id": caso,
+                "opponent_cnpj": "11222333000181",
+                "client_mark": {"sinal": "ALFAMARK TESTE",
+                                "apresentacao": "Nominativa",
+                                "classe_nice": "35",
+                                "data_deposito": "2026-02-10"},
+                "opponent_mark": {"sinal": "BETAMARK TESTE",
+                                  "classe_nice": "35"}}}, id_=3),
+                                 headers={**MCP_HEADERS, **AUTH})
+
+    payload = json.loads(resp.json()["result"]["content"][0]["text"])
+    assert payload["ok"] is True
+    assert payload["source_id"], "o CNPJ não chegou ao runner"
+    assert payload["comparison_id"], "os sinais não chegaram ao runner"
+    assert not any("não informado" in n for n in payload["notes"])

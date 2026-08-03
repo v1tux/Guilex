@@ -39,6 +39,28 @@ class UploadDeclaration(BaseModel):
     description: str = ""
 
 
+class MarkData(BaseModel):
+    """Dados de um sinal marcário, para a matriz comparativa.
+
+    Tipado para que o schema mostre ao Fable quais campos existem, em vez
+    de deixá-lo inventar nomes de chave. Campo desconhecido fica de fora e
+    aparece como não coletado na matriz — nunca preenchido por suposição.
+    """
+
+    sinal: Optional[str] = Field(
+        default=None, description="A marca como depositada")
+    apresentacao: Optional[str] = Field(
+        default=None, description="Nominativa, mista, figurativa ou "
+                                  "tridimensional")
+    classe_nice: Optional[str] = Field(default=None, description="Classe NCL")
+    especificacao: Optional[str] = None
+    titular: Optional[str] = None
+    data_deposito: Optional[str] = Field(
+        default=None, description="AAAA-MM-DD ou DD/MM/AAAA")
+    situacao: Optional[str] = Field(
+        default=None, description="Situação do processo no INPI")
+
+
 class FactDeclaration(BaseModel):
     """Fato apurado pelo Fable, com as provas que o sustentam."""
 
