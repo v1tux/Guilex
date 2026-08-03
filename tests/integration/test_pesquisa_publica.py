@@ -155,7 +155,7 @@ def test_ausencia_de_alvo_e_dita_e_nao_presumida(service, caso):
     assert resultado["comparison_id"] is None
     assert len(resultado["notes"]) == 3
     assert any("CNPJ" in n for n in resultado["notes"])
-    assert any("nominativa" in n for n in resultado["notes"])
+    assert any("nada foi baixado" in n for n in resultado["notes"])
 
 
 def test_matriz_incompleta_avisa_o_que_faltou(service, caso):
@@ -241,3 +241,17 @@ def test_dado_nao_coletado_aparece_como_ausencia_no_relatorio(service, caso):
     relatorio = service.get_evidence_dossier(caso)["content"]["report"]
     assert "**não coletado**" in relatorio
     assert "nunca divergência" in relatorio
+
+
+def test_nota_da_imagem_nao_afirma_a_apresentacao_do_sinal(service, caso):
+    """A redação anterior citava "marca nominativa" ao explicar a ausência,
+    e o Fable leu como se o runtime tivesse apurado isso — e reportou a
+    apresentação como confirmada. O runtime não tem como saber: não
+    informar URL não diz nada sobre a forma de apresentação."""
+    _ligar_clientes(service)
+    resultado = service.run_public_research(
+        caso, actor="teste", client_mark={"sinal": "ALFAMARK TESTE"},
+        opponent_mark={"sinal": "BETAMARK TESTE"})
+    nota = [n for n in resultado["notes"] if "imagem" in n][0]
+    assert "nominativa" not in nota.lower()
+    assert "Confirme a apresentação" in nota
