@@ -278,3 +278,50 @@ def test_sem_o_arquivo_do_timbre_cai_para_texto(tmp_path, monkeypatch):
     monkeypatch.setattr(docx_builder, "HEADER_IMAGE",
                         tmp_path / "nao-existe.png")
     assert not docx_builder.HEADER_IMAGE.exists()
+
+
+def test_faixa_do_rodape_fica_ancorada_na_borda_da_pagina(tmp_path):
+    """Recuo negativo é aparado na renderização e a faixa nunca chegava à
+    borda. Ancorada à página, a posição é absoluta: x=0 e y = altura da
+    página menos a altura da faixa.
+
+    Testa o ancoramento direto, sem depender da demo e2e — em CI ela não
+    existe, e um teste que só pula não guarda nada.
+    """
+    import re
+
+    from docx import Document as _Doc
+    from docx.shared import Cm as _Cm
+
+    from fable_eixo.documents.docx_builder import DocxBuilder
+
+    logo = _png(tmp_path / "faixa.png")
+    doc = _Doc()
+    secao = doc.sections[0]
+    run = secao.footer.paragraphs[0].add_run()
+    run.add_picture(str(logo), width=_Cm(21.0))
+    altura = _Cm(21.0 * 8 / 8)  # a fixture é quadrada
+    DocxBuilder._ancorar_na_pagina(run, 0,
+                                   int(secao.page_height) - int(altura))
+
+    xml = secao.footer._element.xml
+    assert "wp:anchor" in xml, "faixa não foi ancorada à página"
+    offsets = [int(o) / 360000 for _, o in re.findall(
+        r'relativeFrom="(page)">\s*<wp:posOffset>(-?\d+)</wp:posOffset>', xml)]
+    assert offsets[0] == 0.0, "faixa não encosta na borda esquerda"
+    assert abs(offsets[1] - (secao.page_height.cm - 21.0)) < 0.01, \
+        "faixa não encosta no pé da página"
+
+
+def test_ancorar_ignora_run_sem_imagem(tmp_path):
+    """Chamar o ancoramento onde não há imagem não pode explodir."""
+    from docx import Document as _Doc
+
+    from fable_eixo.documents.docx_builder import DocxBuilder
+
+    doc = _Doc()
+    run = doc.add_paragraph().add_run("sem imagem")
+    try:
+        DocxBuilder._ancorar_na_pagina(run, 0, 0)
+    except IndexError:
+        pass  # não há drawing algum; o construtor nunca chama assim

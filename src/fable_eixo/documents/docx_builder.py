@@ -18,6 +18,7 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement
 from docx.shared import Cm, Emu, Mm, Pt
 from PIL import Image
 
@@ -49,6 +50,8 @@ FOOTER_IMAGE = ASSETS_DIR / "timbre_rodape.png"
 # Larguras e ancoragem do timbre vivem em letterhead_metrics.json, para
 # ajustar sem mexer em código quando a medida exata chegar da auditoria.
 HEADER_IMAGE_WIDTH_CM = 4.6
+# 141/792: proporção da faixa, usada para saber a que altura ancorá-la.
+FOOTER_ASPECT = 141 / 792
 
 
 def letterhead_metrics(path: Path = LETTERHEAD_METRICS_FILE) -> dict:
@@ -202,6 +205,48 @@ class DocxBuilder:
         style.font.name = fonte.get("name", "Times New Roman")
         style.font.size = Pt(fonte.get("size_pt", 12))
 
+    @staticmethod
+    def _ancorar_na_pagina(run, x_emu: int, y_emu: int) -> None:
+        """Transforma a última imagem do run em imagem flutuante, ancorada
+        à página.
+
+        Imagem em parágrafo depende de recuo, e recuo negativo é aparado na
+        renderização — foi por isso que a faixa do rodapé insistia em não
+        chegar à borda. Ancorada à página, a posição é absoluta: x e y são
+        medidos da borda do papel, não da coluna de texto.
+        """
+        from docx.oxml.ns import qn
+
+        inline = run._r.findall(qn("w:drawing"))[-1][0]
+        if not inline.tag.endswith("inline"):
+            return
+        anchor = OxmlElement("wp:anchor")
+        for chave, valor in (("distT", "0"), ("distB", "0"), ("distL", "0"),
+                             ("distR", "0"), ("simplePos", "0"),
+                             ("relativeHeight", "251658240"),
+                             ("behindDoc", "1"), ("locked", "0"),
+                             ("layoutInCell", "1"), ("allowOverlap", "1")):
+            anchor.set(chave, valor)
+
+        simples = OxmlElement("wp:simplePos")
+        simples.set("x", "0")
+        simples.set("y", "0")
+        anchor.append(simples)
+
+        for nome, relativo, deslocamento in (("wp:positionH", "page", x_emu),
+                                             ("wp:positionV", "page", y_emu)):
+            posicao = OxmlElement(nome)
+            posicao.set("relativeFrom", relativo)
+            offset = OxmlElement("wp:posOffset")
+            offset.text = str(int(deslocamento))
+            posicao.append(offset)
+            anchor.append(posicao)
+
+        for filho in list(inline):
+            anchor.append(filho)
+        anchor.insert(4, OxmlElement("wp:wrapNone"))
+        inline.getparent().replace(inline, anchor)
+
     def _header_footer(self, doc: Document) -> None:
         """Timbre oficial: logotipo no topo, faixa de contato no rodapé.
 
@@ -262,8 +307,13 @@ class DocxBuilder:
                         -section.left_margin)
                     faixa.paragraph_format.right_indent = Emu(
                         -section.right_margin)
-                faixa.add_run().add_picture(str(FOOTER_IMAGE),
-                                            width=Cm(largura_cm))
+                run_faixa = faixa.add_run()
+                run_faixa.add_picture(str(FOOTER_IMAGE),
+                                      width=Cm(largura_cm))
+                if layout.get("footer_full_page_width"):
+                    altura = Cm(largura_cm * FOOTER_ASPECT)
+                    self._ancorar_na_pagina(
+                        run_faixa, 0, int(section.page_height) - int(altura))
             else:
                 footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 footer_p.add_run(STATUS_LINE)
