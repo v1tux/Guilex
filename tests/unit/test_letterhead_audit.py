@@ -10,6 +10,9 @@ peças reais de clientes; medida de layout é permitida, conteúdo não é.
 
 import json
 
+import struct
+import zlib
+
 import pytest
 from docx import Document
 from docx.shared import Cm, Pt
@@ -25,6 +28,37 @@ from fable_eixo.integrations.google_drive.client import (
 )
 
 SEGREDO_DO_CLIENTE = "Fulano de Tal, processo 918273645, marca CONFIDENCIAL"
+
+
+def _png(caminho):
+    """PNG mínimo válido, para servir de logotipo nos testes."""
+    def bloco(tipo, dados):
+        c = tipo + dados
+        return (struct.pack(">I", len(dados)) + c
+                + struct.pack(">I", zlib.crc32(c)))
+
+    lado = 8
+    linhas = b"".join(b"\x00" + b"\xff\x00\x00" * lado for _ in range(lado))
+    caminho.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + bloco(b"IHDR", struct.pack(">IIBBBBB", lado, lado, 8, 2, 0, 0, 0))
+        + bloco(b"IDAT", zlib.compress(linhas))
+        + bloco(b"IEND", b""))
+    return caminho
+
+
+def _modelo_com_logo_em_tabela(caminho, logo):
+    """Timbre no arranjo clássico: logotipo à esquerda dentro de uma
+    tabela, texto à direita. É o formato dos modelos de Guilherme."""
+    doc = Document()
+    cabecalho = doc.sections[0].header
+    tabela = cabecalho.add_table(rows=1, cols=2, width=Cm(16))
+    tabela.cell(0, 0).paragraphs[0].add_run().add_picture(str(logo),
+                                                          width=Cm(3))
+    tabela.cell(0, 1).paragraphs[0].text = "EIXO PROPRIEDADE INTELECTUAL"
+    doc.add_paragraph(SEGREDO_DO_CLIENTE)
+    doc.save(str(caminho))
+    return caminho
 
 
 def _modelo(caminho, *, com_timbre=True):
@@ -174,3 +208,37 @@ def test_metricas_ausentes_nao_derrubam_a_construcao(tmp_path):
     from fable_eixo.documents.docx_builder import letterhead_metrics
 
     assert letterhead_metrics(tmp_path / "nao-existe.json") == {}
+
+
+# -- logotipo no cabeçalho -----------------------------------------------------
+
+def test_conta_logotipo_dentro_de_tabela_no_cabecalho(tmp_path):
+    """A primeira auditoria relatou "sem imagens" nos cinco modelos de
+    Guilherme, que têm logotipo em todos. A varredura por parágrafo não
+    enxerga imagem dentro de tabela — e timbre com logo à esquerda e texto
+    à direita é justamente uma tabela."""
+    logo = _png(tmp_path / "logo.png")
+    caminho = _modelo_com_logo_em_tabela(tmp_path / "modelo.docx", logo)
+    m = extract_metrics(caminho.read_bytes(), "modelo.docx")
+    assert m.header_images == 1, "logotipo em tabela não foi contado"
+    assert m.header_tables == 1
+
+
+def test_varredura_por_paragrafo_nao_veria_o_logotipo(tmp_path):
+    """Guarda do diagnóstico: registra por que o contador antigo falhava,
+    para ninguém voltar a varrer parágrafos achando que basta."""
+    from docx import Document as _Doc
+
+    logo = _png(tmp_path / "logo.png")
+    caminho = _modelo_com_logo_em_tabela(tmp_path / "modelo.docx", logo)
+    cabecalho = _Doc(str(caminho)).sections[0].header
+    varredura_antiga = sum(p._p.xml.count("<a:blip")
+                           for p in cabecalho.paragraphs)
+    assert varredura_antiga == 0
+    assert extract_metrics(caminho.read_bytes(), "m.docx").header_images == 1
+
+
+def test_modelo_sem_imagem_continua_reportando_zero(tmp_path):
+    caminho = _modelo(tmp_path / "modelo.docx")
+    assert extract_metrics(caminho.read_bytes(), "modelo.docx").header_images \
+        == 0

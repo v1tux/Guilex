@@ -62,8 +62,10 @@ class ModelMetrics:
     default_font: Optional[str] = None
     default_size_pt: Optional[float] = None
     header_paragraphs: int = 0
+    header_tables: int = 0
     header_images: int = 0
     footer_paragraphs: int = 0
+    footer_tables: int = 0
     footer_images: int = 0
     body_paragraphs: int = 0
     styles_used: list[str] = field(default_factory=list)
@@ -80,8 +82,10 @@ class ModelMetrics:
             "default_font": self.default_font,
             "default_size_pt": self.default_size_pt,
             "header_paragraphs": self.header_paragraphs,
+            "header_tables": self.header_tables,
             "header_images": self.header_images,
             "footer_paragraphs": self.footer_paragraphs,
+            "footer_tables": self.footer_tables,
             "footer_images": self.footer_images,
             "body_paragraphs": self.body_paragraphs,
             "styles_used": self.styles_used,
@@ -89,10 +93,23 @@ class ModelMetrics:
 
 
 def _contar_imagens(parte) -> int:
-    total = 0
-    for paragrafo in parte.paragraphs:
-        total += paragrafo._p.xml.count("<a:blip")
-    return total
+    """Conta pelas relações da parte, não varrendo parágrafos.
+
+    A varredura por parágrafo não enxerga logotipo dentro de tabela —
+    arranjo clássico de timbre, com a marca à esquerda e o texto à
+    direita. Foi assim que a primeira auditoria relatou "sem imagens" nos
+    cinco modelos de Guilherme, que têm logotipo em todos. Também escapava
+    imagem flutuante e ancorada.
+    """
+    try:
+        relacoes = parte.part.rels
+    except AttributeError:  # pragma: no cover — parte sem relações
+        return 0
+    return sum(1 for r in relacoes.values() if "image" in r.reltype)
+
+
+def _contar_tabelas(parte) -> int:
+    return len(getattr(parte, "tables", []) or [])
 
 
 def extract_metrics(conteudo: bytes, file_name: str) -> ModelMetrics:
@@ -123,8 +140,10 @@ def extract_metrics(conteudo: bytes, file_name: str) -> ModelMetrics:
         default_size_pt=(normal.size.pt
                          if normal and normal.size else None),
         header_paragraphs=len(secao.header.paragraphs) if secao else 0,
+        header_tables=_contar_tabelas(secao.header) if secao else 0,
         header_images=_contar_imagens(secao.header) if secao else 0,
         footer_paragraphs=len(secao.footer.paragraphs) if secao else 0,
+        footer_tables=_contar_tabelas(secao.footer) if secao else 0,
         footer_images=_contar_imagens(secao.footer) if secao else 0,
         body_paragraphs=len(documento.paragraphs),
         styles_used=sorted({p.style.name for p in documento.paragraphs
