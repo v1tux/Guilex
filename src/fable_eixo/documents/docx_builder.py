@@ -253,8 +253,15 @@ class DocxBuilder:
                 faixa.paragraph_format.space_before = Pt(0)
                 faixa.paragraph_format.space_after = Pt(0)
                 if layout.get("footer_full_page_width"):
+                    # Os dois recuos, não só o esquerdo: com a margem
+                    # direita ainda valendo, o parágrafo continua limitado
+                    # à coluna de texto e a faixa é empurrada para dentro.
+                    # A barra azul vai de ponta a ponta na imagem — o vão
+                    # branco era daqui.
                     faixa.paragraph_format.left_indent = Emu(
                         -section.left_margin)
+                    faixa.paragraph_format.right_indent = Emu(
+                        -section.right_margin)
                 faixa.add_run().add_picture(str(FOOTER_IMAGE),
                                             width=Cm(largura_cm))
             else:
