@@ -18,7 +18,7 @@ from pathlib import Path
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from docx.shared import Cm, Pt
+from docx.shared import Cm, Mm, Pt
 from PIL import Image
 
 from ..domain.errors import SignatureProhibited
@@ -38,6 +38,18 @@ _FORBIDDEN_SIGNATURE_KEYS = {"signature_image", "certificate", "rubric",
 
 def letterhead_status(path: Path = LETTERHEAD_STATUS_FILE) -> dict:
     return json.loads(path.read_text("utf-8"))
+
+
+LETTERHEAD_METRICS_FILE = Path(__file__).resolve().parents[3] / \
+    "templates" / "manis" / "letterhead_metrics.json"
+
+
+def letterhead_metrics(path: Path = LETTERHEAD_METRICS_FILE) -> dict:
+    """Medidas do timbre canônico; vazio antes da auditoria dos modelos."""
+    if not path.exists():
+        return {}
+    import json as _json
+    return _json.loads(path.read_text("utf-8"))
 
 
 def letterhead_validated(path: Path = LETTERHEAD_STATUS_FILE) -> bool:
@@ -154,18 +166,26 @@ class DocxBuilder:
     # ------------------------------------------------------------------
 
     def _setup_geometry(self, doc: Document) -> None:
-        # Geometria técnica provisória (A4, 2,5 cm) até o template canônico
-        # ser extraído dos modelos aprovados e validado.
+        """Geometria do template canônico, medida nos modelos aprovados.
+
+        Cai para A4/2,5 cm/Times somente se as métricas não existirem — o
+        que só acontece antes da auditoria dos modelos. Geometria chutada
+        gera peça com cara diferente da do escritório.
+        """
+        m = letterhead_metrics()
+        pagina = m.get("page") or {}
+        margens = m.get("margins_mm") or {}
+        fonte = m.get("body_font") or {}
         for section in doc.sections:
-            section.page_width = Cm(21.0)
-            section.page_height = Cm(29.7)
-            section.top_margin = Cm(2.5)
-            section.bottom_margin = Cm(2.5)
-            section.left_margin = Cm(2.5)
-            section.right_margin = Cm(2.5)
+            section.page_width = Mm(pagina.get("width_mm", 210.0))
+            section.page_height = Mm(pagina.get("height_mm", 297.0))
+            section.top_margin = Mm(margens.get("top", 25.0))
+            section.bottom_margin = Mm(margens.get("bottom", 25.0))
+            section.left_margin = Mm(margens.get("left", 25.0))
+            section.right_margin = Mm(margens.get("right", 25.0))
         style = doc.styles["Normal"]
-        style.font.name = "Times New Roman"
-        style.font.size = Pt(12)
+        style.font.name = fonte.get("name", "Times New Roman")
+        style.font.size = Pt(fonte.get("size_pt", 12))
 
     def _header_footer(self, doc: Document) -> None:
         validated = letterhead_validated(self.letterhead_file)

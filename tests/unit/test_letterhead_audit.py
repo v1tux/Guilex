@@ -150,3 +150,27 @@ def test_armazenamento_sem_modelos_recusa_em_vez_de_dizer_vazio():
         storage.list_reference_models()
     assert "não guarda os modelos aprovados" in str(erro.value)
     storage.close()
+
+
+# -- métricas viram geometria do documento -------------------------------------
+
+def test_documento_usa_a_geometria_medida_nos_modelos():
+    """Antes, o construtor usava A4/2,5 cm/Times como provisório. Agora usa
+    o que foi medido nos cinco modelos aprovados — peça com geometria
+    chutada sai com cara diferente da do escritório."""
+    from fable_eixo.documents.docx_builder import letterhead_metrics
+
+    m = letterhead_metrics()
+    assert m["margins_mm"]["top"] == 34.6
+    assert m["margins_mm"]["left"] == 30.0
+    assert m["body_font"] == {"name": "Arial", "size_pt": 11.0}
+    assert m["contains_client_content"] is False
+    assert m["hashes_matched"] == 5
+
+
+def test_metricas_ausentes_nao_derrubam_a_construcao(tmp_path):
+    """Antes da auditoria o arquivo não existe; o construtor cai no padrão
+    em vez de falhar."""
+    from fable_eixo.documents.docx_builder import letterhead_metrics
+
+    assert letterhead_metrics(tmp_path / "nao-existe.json") == {}
