@@ -90,6 +90,7 @@ TOOL_ANNOTATIONS: dict[str, dict] = {
     "apol_validate_uploaded_materials": {"readOnlyHint": False},
     "apol_get_collection_status": {"readOnlyHint": True},
     "case_get_evidence_text": {"readOnlyHint": True},
+    "legal_sources_list": {"readOnlyHint": True},
     "case_register_facts": {"readOnlyHint": False},
     "apol_cloud_browser_start": {"readOnlyHint": False},
     "research_start": {"readOnlyHint": False},
@@ -254,6 +255,17 @@ class FableTools:
                                                         evidence_id))
         except FableError as exc:
             return _err(exc)
+
+    def legal_sources_list(self, ctx: AuthContext) -> dict:
+        """Fontes jurídicas liberadas para citação, e as bloqueadas."""
+        from pathlib import Path as _Path
+
+        from ..evidence.legal_catalog import LegalCatalogError, load_catalog
+        raiz = _Path(__file__).resolve().parents[3]
+        try:
+            return _ok(**load_catalog(raiz).to_dict())
+        except LegalCatalogError as exc:
+            return _err(FableError(str(exc)))
 
     def case_register_facts(self, ctx: AuthContext, case_id: str,
                             facts: list) -> dict:
