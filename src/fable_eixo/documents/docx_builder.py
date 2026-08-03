@@ -190,6 +190,14 @@ class DocxBuilder:
             section.bottom_margin = Mm(margens.get("bottom", 25.0))
             section.left_margin = Mm(margens.get("left", 25.0))
             section.right_margin = Mm(margens.get("right", 25.0))
+            layout = m.get("letterhead_layout") or {}
+            # Sem encostar o rodapé na borda, a faixa flutua no meio da
+            # folha: ela tem 3,74 cm de altura na largura da página, e a
+            # distância padrão de 1,25 cm empurra tudo para cima.
+            if layout.get("footer_distance_cm") is not None:
+                section.footer_distance = Cm(layout["footer_distance_cm"])
+            if layout.get("header_distance_cm") is not None:
+                section.header_distance = Cm(layout["header_distance_cm"])
         style = doc.styles["Normal"]
         style.font.name = fonte.get("name", "Times New Roman")
         style.font.size = Pt(fonte.get("size_pt", 12))
@@ -227,23 +235,28 @@ class DocxBuilder:
                 # coluna de texto — foi assim que saiu na primeira versão.
                 if layout.get("footer_full_page_width"):
                     largura_cm = Emu(section.page_width).cm
-                    footer_p.paragraph_format.left_indent = Emu(
-                        -section.left_margin)
                 else:
                     largura_cm = (layout.get("footer_image_width_cm")
                                   or Emu(section.page_width
                                          - section.left_margin
                                          - section.right_margin).cm)
-                footer_p.alignment = WD_ALIGN_PARAGRAPH.LEFT
-                footer_p.add_run().add_picture(str(FOOTER_IMAGE),
-                                               width=Cm(largura_cm))
-                # A linha de status não é decoração: todo documento gerado
-                # tem de dizer que aguarda validação humana. Ela não existe
-                # na papelaria de Guilherme porque lá as peças já estão
-                # assinadas — aqui, nunca estão.
-                status = section.footer.add_paragraph()
-                status.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                status.add_run(STATUS_LINE).font.size = Pt(6)
+                # A linha de status vem ANTES da faixa: depois da barra
+                # azul ela fica solta no pé da página, fora do timbre.
+                # Não é decoração — todo documento gerado tem de dizer que
+                # aguarda validação humana. Na papelaria de Guilherme ela
+                # não existe porque lá as peças já estão assinadas; aqui,
+                # nunca estão.
+                footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                footer_p.add_run(STATUS_LINE).font.size = Pt(6)
+                faixa = section.footer.add_paragraph()
+                faixa.alignment = WD_ALIGN_PARAGRAPH.LEFT
+                faixa.paragraph_format.space_before = Pt(0)
+                faixa.paragraph_format.space_after = Pt(0)
+                if layout.get("footer_full_page_width"):
+                    faixa.paragraph_format.left_indent = Emu(
+                        -section.left_margin)
+                faixa.add_run().add_picture(str(FOOTER_IMAGE),
+                                            width=Cm(largura_cm))
             else:
                 footer_p.alignment = WD_ALIGN_PARAGRAPH.CENTER
                 footer_p.add_run(STATUS_LINE)
