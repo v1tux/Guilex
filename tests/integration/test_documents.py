@@ -4,6 +4,8 @@ placeholder remanescente, imagem deformada, timbre bloqueado."""
 import shutil
 
 import pytest
+import json
+
 from docx import Document
 
 from fable_eixo.documents.docx_builder import (
@@ -60,13 +62,39 @@ def test_geracao_docx_editavel(built_case, tmp_path):
     # bloco profissional canônico + espaço de assinatura, sem imagem de assinatura
     assert any("Guilherme Stefanello - Advogado" in t for t in texts)
     assert any(t.startswith("____") for t in texts)
-    # rodapé com status; cabeçalho com aviso de rascunho (timbre bloqueado)
+    # o status vai em todo documento, validado ou não
     footer = " ".join(p.text for s in doc.sections
                       for p in s.footer.paragraphs)
-    header = " ".join(p.text for s in doc.sections
-                      for p in s.header.paragraphs)
     assert STATUS_LINE in footer
-    assert DRAFT_BANNER in header
+
+
+def test_aviso_de_rascunho_aparece_enquanto_o_timbre_nao_for_validado(
+        built_case, tmp_path):
+    """O aviso é do timbre, não do documento: com o timbre aprovado por
+    Guilherme ele some, e a peça sai com a papelaria oficial. Antes disso,
+    tem de estar visível no cabeçalho."""
+    _, payload, evidence = built_case
+    bloqueado = tmp_path / "status_bloqueado.json"
+    bloqueado.write_text(json.dumps(
+        {"status": "BLOCKED_MISSING_OR_INVALID_LETTERHEAD"}), "utf-8")
+
+    saida = tmp_path / "rascunho.docx"
+    DocxBuilder(letterhead_file=bloqueado).build(payload, evidence, saida)
+    cabecalho = " ".join(p.text for s in Document(str(saida)).sections
+                         for p in s.header.paragraphs)
+    assert DRAFT_BANNER in cabecalho
+
+
+def test_timbre_validado_nao_carrega_aviso_de_rascunho(built_case, tmp_path):
+    _, payload, evidence = built_case
+    validado = tmp_path / "status_validado.json"
+    validado.write_text(json.dumps({"status": "VALIDATED"}), "utf-8")
+
+    saida = tmp_path / "final.docx"
+    DocxBuilder(letterhead_file=validado).build(payload, evidence, saida)
+    cabecalho = " ".join(p.text for s in Document(str(saida)).sections
+                         for p in s.header.paragraphs)
+    assert DRAFT_BANNER not in cabecalho
 
 
 def test_placeholder_remanescente_detectado(built_case, service):
