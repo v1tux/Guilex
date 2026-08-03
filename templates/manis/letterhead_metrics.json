@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "source": "Medido pela ferramenta letterhead_audit sobre os cinco DOCX aprovados na pasta restrita do Drive, em 03/08/2026. Os cinco hashes conferiram com as referências, e a geometria é idêntica nos cinco — por isso ela pode ser adotada como canônica.",
+  "measured_models": 5,
+  "hashes_matched": 5,
+  "contains_client_content": false,
+  "page": {
+    "size": "A4",
+    "width_mm": 210.0,
+    "height_mm": 297.0
+  },
+  "margins_mm": {
+    "top": 34.6,
+    "bottom": 28.2,
+    "left": 30.0,
+    "right": 28.9
+  },
+  "body_font": {
+    "name": "Arial",
+    "size_pt": 11.0
+  },
+  "header": {
+    "paragraphs": null,
+    "tables": null,
+    "images": null,
+    "note": "PENDENTE DE REMEDIÇÃO. A primeira auditoria relatou zero imagens no cabeçalho, e Guilherme confirmou que os cinco modelos têm logotipo. O contador varria os parágrafos do cabeçalho e não enxergava imagem dentro de tabela — que é o arranjo do timbre. Corrigido para contar pelas relações da parte; rodar a auditoria de novo para preencher."
+  },
+  "footer": {
+    "paragraphs": null,
+    "tables": null,
+    "images": null,
+    "note": "PENDENTE DE REMEDIÇÃO pelo mesmo motivo."
+  },
+  "pending": "Falta o texto do cabeçalho e do rodapé. A auditoria não o extrai de propósito — os modelos são peças reais de clientes, e o rodapé pode conter dado do caso. O texto vem de Guilherme, e é montado a partir dos dados oficiais já confirmados.",
+  "geometry_status": "CONFERIDA — página, margens e fonte foram medidas corretamente e são idênticas nos cinco modelos."
+}
