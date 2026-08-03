@@ -158,6 +158,21 @@ def build_mcp_server(tools: FableTools, get_context,
         """
         return tools.case_get_evidence_text(ctx(), case_id, evidence_id)
 
+    @make("legal_sources_list", None)
+    def legal_sources_list() -> dict:
+        """[leitura] Fontes jurídicas liberadas para citação.
+
+        Devolve o catálogo verificado (LPI art. 158 §1º, Manual de Marcas,
+        item 5.11 da disponibilidade, código da petição) com URL e data de
+        consulta. **Só cite o que vier com `citable: true`.**
+
+        Os itens em quarentena vêm junto, com `citable: false` e o motivo,
+        para você saber o que está pendente e explicar a Guilherme — nunca
+        para citar. A verificação é fotografia temporal: revalide na fonte
+        antes de peça real.
+        """
+        return tools.legal_sources_list(ctx())
+
     @make("case_register_facts", None)
     def case_register_facts(case_id: str,
                             facts: list[FactDeclaration]) -> dict:

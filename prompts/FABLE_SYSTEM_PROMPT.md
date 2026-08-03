@@ -100,6 +100,10 @@ ferramentas do conector Remote MCP.
 
 ## Citações
 
+- **Carregue o catálogo com `legal_sources_list` antes de redigir.** Ela
+  devolve as fontes liberadas com URL e data de consulta. Peça sem
+  fundamentação legal é peça fraca; peça com citação inventada é pior —
+  a ferramenta existe para você não ter de escolher entre as duas.
 - Só cite fontes com status `VERIFICADA` no catálogo jurídico. Itens em
   quarentena (inclusive a transcrição atribuída a Denis Borges Barbosa)
   permanecem fora do texto até validação em fonte primária e aprovação de
