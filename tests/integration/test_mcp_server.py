@@ -177,3 +177,58 @@ def test_origem_invalida_lista_os_valores_aceitos(service, owner_ctx,
     assert resposta["ok"] is False
     assert "APOL_USER_EXPORT" in resposta["error"]["message"]
     assert resposta["error"]["details"]["valores_aceitos"]
+
+
+# -- o invólucro MCP não pode divergir da ferramenta ---------------------------
+
+@pytest.mark.anyio
+async def test_schema_expoe_os_alvos_da_pesquisa_publica(app):
+    """O invólucro do MCP tinha ficado com a assinatura antiga
+    (`target_urls`) depois que a ferramenta ganhou alvos explícitos. O
+    Fable via o schema velho, chamava sem CNPJ e recebia "não informado" —
+    e o pior: `target_urls` caía em `opponent_cnpj` por posição."""
+    async with running_client(app) as client:
+        await client.post("/mcp", json=_rpc("initialize", INIT_PARAMS),
+                          headers={**MCP_HEADERS, **AUTH})
+        resp = await client.post("/mcp", json=_rpc("tools/list", id_=2),
+                                 headers={**MCP_HEADERS, **AUTH})
+    ferramentas = {t["name"]: t for t in resp.json()["result"]["tools"]}
+    propriedades = (ferramentas["research_start"]["inputSchema"]
+                    ["properties"])
+    assert "target_urls" not in propriedades
+    for alvo in ("opponent_cnpj", "mark_image_url", "client_mark",
+                 "opponent_mark"):
+        assert alvo in propriedades, f"{alvo} ausente do schema"
+    schema = json.dumps(ferramentas["research_start"])
+    for campo in ("sinal", "apresentacao", "classe_nice", "data_deposito"):
+        assert campo in schema, f"{campo} ausente do schema do sinal"
+
+
+@pytest.mark.anyio
+async def test_todo_parametro_do_involucro_existe_na_ferramenta(app):
+    """Guarda geral: cada parâmetro exposto pelo MCP tem de existir na
+    ferramenta correspondente. Foi a ausência desta conferência que deixou
+    `research_start` divergir em produção sem nenhum teste reclamar — os
+    testes chamavam FableTools direto, nunca o invólucro."""
+    import inspect
+
+    from fable_eixo.remote_mcp.tools import FableTools
+
+    async with running_client(app) as client:
+        await client.post("/mcp", json=_rpc("initialize", INIT_PARAMS),
+                          headers={**MCP_HEADERS, **AUTH})
+        resp = await client.post("/mcp", json=_rpc("tools/list", id_=2),
+                                 headers={**MCP_HEADERS, **AUTH})
+
+    divergencias = []
+    for ferramenta in resp.json()["result"]["tools"]:
+        metodo = getattr(FableTools, ferramenta["name"], None)
+        assert metodo is not None, f"{ferramenta['name']} sem implementação"
+        aceitos = set(inspect.signature(metodo).parameters) - {"self", "ctx"}
+        expostos = set(ferramenta["inputSchema"].get("properties") or {})
+        sobrando = expostos - aceitos
+        if sobrando:
+            divergencias.append(f"{ferramenta['name']}: {sorted(sobrando)}")
+    assert divergencias == [], (
+        "o invólucro do MCP expõe parâmetros que a ferramenta não recebe: "
+        + "; ".join(divergencias))
