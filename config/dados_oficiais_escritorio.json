@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
-  "validation_status": "PENDING_CONFIRMATION_BY_GUILHERME",
+  "validation_status": "CONFIRMED_BY_GUILHERME",
   "block_final_document_when_unconfirmed": true,
-  "source_note": "Valores candidatos extraídos do prompt legado e dos modelos recebidos. Não usar como definitivos sem confirmação expressa de Guilherme.",
+  "source_note": "Bloco profissional conferido linha por linha por Guilherme em 03/08/2026 e autorizado a sair impresso em peça.",
   "responsible_lawyer": {
     "name": "Guilherme Stefanello",
     "professional_title": "Advogado",
@@ -24,8 +24,8 @@
     "insert_digital_certificate": false
   },
   "confirmation": {
-    "confirmed_by": null,
-    "confirmed_at": null,
-    "notes": "Endereço, site e telefone informados por Guilherme (01–03/08/2026). validation_status segue PENDING porque as inscrições da OAB (PR 102.296 e SC 61.362-A) e o e-mail vieram do prompt legado e ainda não foram conferidos na fonte por ele. Número de OAB errado em peça protocolada não é erro cosmético — por isso o gate não cai por partes."
+    "confirmed_by": "Guilherme Stefanello",
+    "confirmed_at": "2026-08-03",
+    "notes": "Guilherme conferiu e confirmou as inscrições OAB/PR 102.296 e OAB/SC 61.362-A, o e-mail contato@eixointelectual.com.br, o endereço, o site e o telefone. Reconferir a qualquer mudança de inscrição, endereço ou contato — o bloco sai impresso em toda peça."
   }
 }
