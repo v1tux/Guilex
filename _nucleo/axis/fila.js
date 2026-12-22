@@ -111,7 +111,8 @@ function lerPedido(pasta) {
   return JSON.parse(fs.readFileSync(arquivo, "utf8"));
 }
 
-async function entregar(pasta) {
+// `paraValidar`: a peça está escrita e vai para a coluna "Para validar" do quadro da Têmis, antes do sim.
+async function entregar(pasta, paraValidar) {
   const pedido = lerPedido(pasta);
   const dirEntrega = path.join(path.resolve(pasta), "entrega");
   const arquivos = fs.existsSync(dirEntrega)
@@ -123,6 +124,7 @@ async function entregar(pasta) {
 
   const form = new FormData();
   form.append("resumo", resumo);
+  if (paraValidar) form.append("etapa", "para_validar");
   for (const nome of arquivos) {
     const bytes = fs.readFileSync(path.join(dirEntrega, nome));
     const tipo = nome.toLowerCase().endsWith(".pdf")
@@ -131,7 +133,11 @@ async function entregar(pasta) {
     form.append("arquivos", new Blob([bytes], { type: tipo }), nome);
   }
   const r = await chamar(`/api/guilex/pedidos/${pedido.id}/entrega`, { method: "POST", body: form });
-  console.log(`ENTREGUE: ${r.arquivos.join(", ")}. A peça está na Têmis como "validada".`);
+  console.log(
+    paraValidar
+      ? `PARA_VALIDAR: ${r.arquivos.join(", ")}. A peça está no quadro da Têmis, esperando a aprovação.`
+      : `ENTREGUE: ${r.arquivos.join(", ")}. A peça está na Têmis como "aprovada".`,
+  );
 }
 
 async function falhou(pasta, motivo) {
@@ -145,6 +151,6 @@ async function falhou(pasta, motivo) {
 }
 
 const [, , comando, a, b] = process.argv;
-const acoes = { abrir: () => abrir(a), pegar: () => pegar(), entregar: () => entregar(a), falhou: () => falhou(a, b) };
-if (!acoes[comando]) sair("Use: abrir <id> | pegar | entregar <pasta> | falhou <pasta> \"motivo\"");
+const acoes = { abrir: () => abrir(a), pegar: () => pegar(), escrita: () => entregar(a, true), entregar: () => entregar(a, false), falhou: () => falhou(a, b) };
+if (!acoes[comando]) sair("Use: abrir <id> | pegar | escrita <pasta> | entregar <pasta> | falhou <pasta> \"motivo\"");
 acoes[comando]().catch((e) => sair(e.message));
