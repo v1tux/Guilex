@@ -35,6 +35,7 @@ pega o pedido, escreve a peça pelo fluxo padrão do `CLAUDE.md`, pede a valida�
 6. **Avisar que está escrita.** Com o DOCX timbrado, o PDF e o resumo em `entrega/`, rode
    `node _nucleo/axis/fila.js escrita "<pasta do caso>"`. A peça aparece no quadro da Têmis em "Para
    validar". Isto não é aprovação, e não precisa de sim. Se der erro, siga para a validação do mesmo jeito.
+   Arquivo grande não é problema (até 15 MB cada): nunca comprima imagem nem corte prova para caber.
 7. **Validação de quem está na conversa.** Mostre o caminho do DOCX e do PDF, as pendências e o prazo, e
    pergunte com todas as letras: **"A peça está de acordo para voltar à Têmis?"**
    - Só um sim claro ("sim", "está de acordo", "pode mandar") vale. Correção não é sim: ajuste, rode o
