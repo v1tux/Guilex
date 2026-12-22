@@ -1,0 +1,31 @@
+{
+  "nivel": "sugere",
+  "decisoes": 32,
+  "aprovadas": 10,
+  "automaticas": 0,
+  "concordancia": {
+    "acertos": 6,
+    "medidas": 12
+  },
+  "meta": {
+    "sugerir": 10,
+    "decidir": 30,
+    "janela": 20,
+    "concordancia_min": 0.9
+  },
+  "pode_ligar": false,
+  "faltas": [
+    "12 de 20 previsões medidas"
+  ],
+  "aprendeu": [
+    "evita precedentes da terceira turma (aprovou 3 de 12)",
+    "evita precedentes de polo incerto (aprovou 0 de 7)",
+    "evita precedentes que barram na Súmula 7 (aprovou 1 de 7)",
+    "evita precedentes agravo interno (aprovou 1 de 5)",
+    "evita precedentes relatados por NANCY ANDRIGHI (aprovou 1 de 5)",
+    "evita precedentes relatados por RAUL ARAÚJO (aprovou 1 de 4)",
+    "evita precedentes relatados por SÁLVIO DE FIGUEIREDO TEIXEIRA (aprovou 0 de 3)",
+    "evita precedentes com 8-12 anos (aprovou 0 de 3)"
+  ],
+  "atualizado_em": "2026-10-23"
+}

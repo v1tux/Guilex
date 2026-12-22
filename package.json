@@ -1,0 +1,9 @@
+{
+  "name": "guilex",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GuiLex, central de producao de pecas juridicas de Propriedade Intelectual da Eixo",
+  "dependencies": {
+    "docx": "^9.0.0"
+  }
+}
