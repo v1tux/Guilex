@@ -70,7 +70,7 @@ function montarOpcao(a, modulo, modelo) {
 
 function pesquisar(tese, { modulo, caso, n = 6 }) {
   if (!fs.existsSync(IDX)) throw new Error("índice do STJ ausente: rode node _nucleo/jurisprudencia/stj_coletor.js");
-  if (!AP.tracos({}, modulo).modulo || !(modulo in { manis: 1, rex: 1, cump: 1, opus: 1, nullus: 1, notfy: 1 })) throw new Error("--modulo obrigatório (manis, opus, nullus, cump, notfy, rex)");
+  if (!AP.tracos({}, modulo).modulo || !(modulo in { manis: 1, rex: 1, cump: 1, opus: 1, nullus: 1, notfy: 1, viability: 1 })) throw new Error("--modulo obrigatório (manis, opus, nullus, cump, notfy, rex, viability)");
   if (!caso) throw new Error("--caso obrigatório (pasta em casos/)");
   const idx = JSON.parse(fs.readFileSync(IDX, "utf-8"));
   // sem número não há como citar: fica fora das opções
