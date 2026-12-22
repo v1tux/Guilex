@@ -31,3 +31,6 @@ __pycache__/
 .DS_Store
 ._*
 Thumbs.db
+
+# Chave do Axis (fila do /axis): só local, nunca versionar
+_nucleo/axis/config.local.json
