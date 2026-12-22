@@ -30,15 +30,20 @@ pega o pedido, escreve a peça pelo fluxo padrão do `CLAUDE.md`, pede a valida�
    - o prazo do Axis é ponto de partida: confira pela publicação real (regra 4).
 4. **Conferir.** Rode o `revisor` como em qualquer peça. As regras absolutas do `CLAUDE.md` valem
    inteiras: nada de assinatura, nada de protocolo, nada inventado, nada de travessão.
-5. **Validação de quem está na conversa.** Mostre o caminho do DOCX e do PDF, as pendências e o prazo, e
-   pergunte com todas as letras: **"A peça está de acordo para voltar à Têmis?"**
-   - Só um sim claro ("sim", "está de acordo", "pode mandar") vale. Correção não é sim: ajuste e
-     pergunte de novo.
-6. **Resumo para a Têmis.** Escreva `entrega/resumo_para_conferir.md`, curto, em português simples: o
+5. **Resumo para a Têmis.** Escreva `entrega/resumo_para_conferir.md`, curto, em português simples: o
    que a peça sustenta, as pendências e o prazo. Ele aparece na Têmis ao lado dos arquivos.
-7. **Entregar.** Com o sim, o DOCX timbrado e o PDF em `entrega/`, rode
-   `node _nucleo/axis/fila.js entregar "<pasta do caso>"`. A peça volta à Têmis como "validada", e é
-   dali que a próxima parte (cadastro no INPI e GRU) vai começar.
+6. **Avisar que está escrita.** Com o DOCX timbrado, o PDF e o resumo em `entrega/`, rode
+   `node _nucleo/axis/fila.js escrita "<pasta do caso>"`. A peça aparece no quadro da Têmis em "Para
+   validar". Isto não é aprovação, e não precisa de sim. Se der erro, siga para a validação do mesmo jeito.
+7. **Validação de quem está na conversa.** Mostre o caminho do DOCX e do PDF, as pendências e o prazo, e
+   pergunte com todas as letras: **"A peça está de acordo para voltar à Têmis?"**
+   - Só um sim claro ("sim", "está de acordo", "pode mandar") vale. Correção não é sim: ajuste, rode o
+     passo 6 de novo e pergunte outra vez.
+   - Alguém pode pedir um ajuste pelo quadro da Têmis: a pessoa cola o texto aqui, e vale o mesmo.
+8. **Entregar.** Com o sim, rode `node _nucleo/axis/fila.js entregar "<pasta do caso>"`. A peça vai para
+   "Aprovada" na Têmis, e é dali que a próxima parte (cadastro no INPI e GRU) vai começar.
+   - Se a resposta disser que o pedido já está "Aprovada", alguém aprovou pelo quadro. Diga isso e pare:
+     não há nada a reenviar.
 
 ## Se não der para terminar
 
@@ -48,7 +53,7 @@ com o motivo anotado, e pode ser aberto de novo, nesta conversa ou em outra.
 
 ## O que este comando nunca faz
 
-- Entregar sem o sim de quem está na conversa.
+- Rodar `entregar` sem o sim de quem está na conversa (o `escrita` só avisa que a peça está pronta para ler).
 - Protocolar no INPI, assinar, emitir GRU ou mandar qualquer coisa a cliente.
 - Pedir, guardar ou repetir a chave do Axis ou qualquer senha.
 - Abrir mais de um pedido por vez: termine (ou devolva) um antes de abrir o próximo.
