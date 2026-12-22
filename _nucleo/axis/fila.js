@@ -1,12 +1,11 @@
 #!/usr/bin/env node
-// A FILA DO AXIS (22/12/2026). A Têmis, no Axis Brain, junta o que sabe do caso e cria o pedido; quem
-// clicou em "Abrir no GuiLex" dispara o atalho guilex://, que abre o GuiLex neste computador com o id
-// do pedido. Este script pega o pedido, monta a pasta do caso com o briefing pronto e, depois que a
+// A FILA DO AXIS (22/12/2026). A Têmis, no Axis Brain, junta o que sabe do caso, cria o pedido e entrega
+// o comando `/axis <id>`, que a pessoa cola na conversa do Claude com o GuiLex. Este script pega o pedido, monta a pasta do caso com o briefing pronto e, depois que a
 // pessoa disse que a peça está de acordo, devolve o Word e o PDF à Têmis. Quem chama é a skill /axis.
 // O Axis nunca entra neste computador: é sempre o GuiLex que pergunta.
 //
 // Uso:
-//   node _nucleo/axis/fila.js abrir <id-do-pedido>   (o pedido do clique)
+//   node _nucleo/axis/fila.js abrir <id-do-pedido>   (o pedido colado na conversa)
 //   node _nucleo/axis/fila.js pegar                  (o mais antigo esperando)
 //   node _nucleo/axis/fila.js entregar <pasta-do-caso>
 //   node _nucleo/axis/fila.js falhou <pasta-do-caso> "motivo"

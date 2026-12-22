@@ -32,8 +32,8 @@ você busca, captura, cataloga, insere as evidências no documento e entrega a p
 
 ### Fila do Axis Brain
 `/axis <id>` abre o pedido que a Têmis mandou (briefing pronto em `casos/<caso>/briefing.md`), escreve
-pelo módulo certo, pede a validação e só então devolve o DOCX e o PDF com `_nucleo/axis/fila.js`. O botão
-"Abrir no GuiLex" da Têmis chama o atalho guilex:// (instalar uma vez: `_nucleo/axis/instalar-atalho-*`). A chave do Axis fica em
+pelo módulo certo, pede a validação e só então devolve o DOCX e o PDF com `_nucleo/axis/fila.js`. A Têmis
+copia o comando `/axis <id>` para colar aqui na conversa. A chave do Axis fica em
 `_nucleo/axis/config.local.json`, colocada pelo Victor; nunca pedir no chat.
 
 ### Plug-in JURIS (jurisprudência, serve os 6 módulos)
