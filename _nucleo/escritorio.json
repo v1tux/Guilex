@@ -1,0 +1,41 @@
+{
+  "schema_version": "2.0.0",
+  "validation_status": "CONFIRMED",
+  "block_final_document_when_unconfirmed": true,
+  "source_note": "Consolidado dos prompts dos 6 módulos (OPUS traz os dados mais completos). Confirmado em 05/08/2026.",
+  "responsible_lawyer": {
+    "name": "Guilherme Stefanello",
+    "professional_title": "Advogado",
+    "oab_pr": "102.296",
+    "oab_sc": "61.362-A",
+    "oab_note": "Grafia oficial confirmada: OAB/SC 61.362-A e OAB/PR 102.296. Modelos antigos com '61.362' devem ser normalizados nas peças novas."
+  },
+  "office": {
+    "display_name": "Eixo Propriedade Intelectual",
+    "legal_name": "EIXO PROPRIEDADE INTELECTUAL LTDA",
+    "cnpj": "43.694.240/0001-46",
+    "street_address": "Rua Doutor Carlos Corrêa, nº 141, Sala 503",
+    "neighborhood": "Agronômica",
+    "city_state": "Florianópolis/SC",
+    "cep": "88.025-250",
+    "email": "contato@eixointelectual.com.br",
+    "phone": null,
+    "phone_note": "PENDENTE DE DEFINIÇÃO (14/08/2026): o prompt do Notfy usa (48) 98878-2323; o timbrado oficial traz (48) 98429-9339. Enquanto divergirem, NÃO citar telefone no corpo das peças (o timbre já o exibe).",
+    "website": null
+  },
+  "signature_block": {
+    "city": "Florianópolis",
+    "include_blank_signature_line": true,
+    "insert_graphic_signature": false,
+    "insert_digital_certificate": false,
+    "special_rule": "Quando o próprio escritório for parte (ex.: opoente), Guilherme assina como sócio-administrador, com ambas as inscrições OAB."
+  },
+  "operators": {
+    "izabela": "Operadora que conduz processos e define argumentos estratégicos centrais em MANIS e RéX. Seus argumentos são a espinha dorsal da peça — nunca parafrasear a ponto de descaracterizá-los."
+  },
+  "confirmation": {
+    "confirmed_by": "Guilherme (via Victor, sessão GuiLex)",
+    "confirmed_at": "2026-08-05",
+    "notes": "Dados confirmados. Padrão visual do timbre validado à parte em _nucleo/timbre/."
+  }
+}

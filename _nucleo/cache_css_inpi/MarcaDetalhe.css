@@ -1,0 +1,19 @@
+.botaoEmitir{
+	background-color: #b5d6ad;
+	color: black;
+	border-radius: 5px;
+	font-size: 12px;
+	
+}
+
+.link-sol-amplo-acesso{
+	font-weight: normal;
+	line-height: 13px;
+	font-size: 11px;
+	font-family: arial;
+	color: #006666;	
+}
+
+.tooltip-sol-amplo-acesso{
+	padding: 4px 4px 4px 4px;
+}

@@ -1,0 +1,351 @@
+<title>Mesa JURIS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+  :root {
+    --bg: #F2F4F1; --surface: #FFFFFF; --sunk: #E8ECE8; --ink: #1B2321; --muted: #5C6965; --line: #D6DCD7;
+    --accent: #2A4E8C; --accent-soft: #E3EAF6; --ok: #2E7A4F; --ok-soft: #E1F0E6; --no: #A8432F; --no-soft: #F6E4DF;
+    --warn: #8E620B; --warn-soft: #F5ECD6;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #101416; --surface: #192023; --sunk: #141A1C; --ink: #E3E8E5; --muted: #98A5A0; --line: #2B3538;
+      --accent: #8FB0EA; --accent-soft: #1E2A3E; --ok: #72C897; --ok-soft: #173024; --no: #E88C77; --no-soft: #3A1E18;
+      --warn: #E0B65C; --warn-soft: #33290F;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #101416; --surface: #192023; --sunk: #141A1C; --ink: #E3E8E5; --muted: #98A5A0; --line: #2B3538;
+    --accent: #8FB0EA; --accent-soft: #1E2A3E; --ok: #72C897; --ok-soft: #173024; --no: #E88C77; --no-soft: #3A1E18;
+    --warn: #E0B65C; --warn-soft: #33290F;
+  }
+  * { box-sizing: border-box; }
+  body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--sans); }
+  .wrap { max-width: 880px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 120px; display: grid; gap: 20px; }
+  h1, h2, h3 { margin: 0; text-wrap: balance; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, a:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  a { color: var(--accent); }
+  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+  header.topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+  header.topo h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  header.topo h1 span { color: var(--muted); font-weight: 400; }
+  .quem { color: var(--muted); font-size: 13px; }
+
+  .nivel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 10px; }
+  .nivel-linha { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.no { background: var(--no-soft); color: var(--no); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.plain { background: var(--sunk); color: var(--muted); }
+  .regua { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+  .barra { height: 6px; border-radius: 3px; background: var(--sunk); overflow: hidden; }
+  .barra i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  details.aprendeu summary { cursor: pointer; font-size: 13px; color: var(--accent); }
+  details.aprendeu ul { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink); display: grid; gap: 3px; }
+
+  nav.pesquisas { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+  nav.pesquisas button { flex: 0 0 auto; max-width: 280px; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 8px 12px; display: grid; gap: 2px; }
+  nav.pesquisas button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  nav.pesquisas .t { font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav.pesquisas .s { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+
+  .tese { display: grid; gap: 8px; }
+  .tese .rotulo { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .tese blockquote { margin: 0; font: 600 21px/1.35 var(--serif); }
+  .aviso { border-radius: 8px; padding: 10px 14px; font-size: 14px; background: var(--accent-soft); color: var(--ink); }
+  .aviso.ok { background: var(--ok-soft); }
+  .aviso.warn { background: var(--warn-soft); }
+
+  .opcoes { display: grid; gap: 14px; }
+  article.op { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+  article.op[data-d="aprovado"] { border-color: var(--ok); }
+  article.op[data-d="recusado"] { border-color: var(--no); }
+  .op-cab { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: start; }
+  .letra { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 600 15px var(--mono); background: var(--sunk); }
+  article.op[data-d="aprovado"] .letra { background: var(--ok); color: var(--surface); }
+  article.op[data-d="recusado"] .letra { background: var(--no); color: var(--surface); }
+  .ref { font: 500 16px var(--mono); }
+  .meta { font-size: 13px; color: var(--muted); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rec { font-size: 13px; display: grid; gap: 2px; border-left: 3px solid var(--line); padding-left: 10px; color: var(--muted); }
+  .rec strong { color: var(--ink); font-weight: 600; }
+  .ementa { font: 15px/1.6 var(--serif); max-width: 68ch; margin: 0; }
+  .ementa.curta { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; }
+
+  .decide { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; background: var(--surface); padding: 8px 16px; font-weight: 500; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"][data-v="aprovado"] { background: var(--ok); color: var(--surface); }
+  .seg button[aria-pressed="true"][data-v="recusado"] { background: var(--no); color: var(--surface); }
+  .seg button[aria-pressed="true"][data-v="discordo"] { background: var(--no); color: var(--surface); }
+  .motivos { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+  .motivos .q { width: 100%; font-size: 12px; color: var(--muted); }
+  .motivos button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 11px; font-size: 13px; }
+  .motivos button[aria-pressed="true"] { border-color: var(--no); background: var(--no-soft); color: var(--no); }
+  .motivos.polo button[aria-pressed="true"] { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
+
+  .rodape { position: fixed; left: 0; right: 0; bottom: 0; background: var(--surface); border-top: 1px solid var(--line); padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .rodape-in { max-width: 880px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+  .rodape textarea { flex: 1 1 260px; min-height: 40px; resize: vertical; font: 14px var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .contagem { font-size: 13px; color: var(--muted); }
+  .enviar { background: var(--accent); color: var(--surface); border: 0; border-radius: 8px; padding: 10px 18px; font-weight: 600; }
+  .enviar:disabled { opacity: 0.45; cursor: not-allowed; }
+  .vazio { background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; padding: 24px; color: var(--muted); }
+  @media (prefers-reduced-motion: no-preference) { article.op { transition: border-color .15s; } }
+</style>
+
+<div class="wrap">
+  <header class="topo">
+    <h1>Mesa JURIS <span>jurisprudência para as peças</span></h1>
+    <div class="quem" id="quem"></div>
+  </header>
+
+  <section class="nivel" id="nivel" aria-label="Aprendizado do JURIS">
+    <div class="nivel-linha"><span class="chip plain">carregando</span></div>
+  </section>
+
+  <nav class="pesquisas" id="pesquisas" aria-label="Pesquisas"></nav>
+  <main id="principal">
+    <div class="vazio">Carregando as pesquisas…</div>
+  </main>
+</div>
+
+<div class="rodape" id="rodape" hidden>
+  <div class="rodape-in">
+    <textarea id="obs" placeholder="Observação para o GuiLex (opcional)" aria-label="Observação"></textarea>
+    <span class="contagem" id="contagem"></span>
+    <button class="enviar" id="enviar" type="button">Enviar decisão</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const MOTIVOS = [
+    ["antigo", "Antigo demais"], ["agravo-sumula7", "Agravo / Súmula 7"], ["fora-do-tema", "Fora do tema"],
+    ["polo-contrario", "Contra o cliente"], ["fraco", "Fundamento fraco"], ["repetido", "Repetido"],
+    ["fonte-ruim", "Fonte ruim"], ["outro", "Outro"],
+  ];
+  const MODULOS = { manis: "MANIS · manifestação", opus: "OPUS · oposição", nullus: "NULLUS · nulidade", cump: "CUMP · exigência", notfy: "Notfy · notificação", rex: "RéX · recurso" };
+  const POLO = { convivencia: "convivência", protecao: "proteção", incerto: "polo incerto" };
+  const POLO_MOD = { manis: "convivencia", rex: "convivencia", cump: "convivencia", opus: "protecao", nullus: "protecao", notfy: null };
+  const NIVEL = { aprendiz: "aprendiz", sugere: "sugere", decide: "decide sozinho" };
+
+  const st = { db: null, user: null, meuId: null, podeEditar: null, pesquisas: [], respostas: {}, estado: null, atual: null, rascunho: {}, abertas: {}, enviando: false, erro: null };
+  const $ = (id) => document.getElementById(id);
+  function el(tag, attrs, ...kids) {
+    const e = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v == null || v === false) continue;
+      if (k === "class") e.className = v; else if (k === "text") e.textContent = v;
+      else if (k.startsWith("on")) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v === true ? "" : v);
+    }
+    for (const k of kids.flat()) if (k != null && k !== false) e.append(k.nodeType ? k : document.createTextNode(String(k)));
+    return e;
+  }
+  const br = (d) => (d ? d.split("-").reverse().join("/") : "s/d");
+  const fmtNum = (n) => (/^\d+$/.test(n) ? Number(n).toLocaleString("pt-BR") : n);
+  const titulo = (s) => String(s || "").toLowerCase().replace(/(^|\s)(\S)/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, (m) => m.toLowerCase());
+  const pct = (p) => Math.round(p * 100) + "%";
+
+  function lerRascunho(pid) {
+    try { const v = localStorage.getItem("juris-rascunho-" + pid); return v ? JSON.parse(v) : null; } catch { return null; }
+  }
+  function gravarRascunho(pid) {
+    try { localStorage.setItem("juris-rascunho-" + pid, JSON.stringify(st.rascunho[pid])); } catch {}
+  }
+  function rascunhoDe(pid) {
+    if (!st.rascunho[pid]) {
+      const r = st.respostas[pid];
+      st.rascunho[pid] = lerRascunho(pid) || (r ? { decisoes: { ...(r.decisoes || {}) }, discordo: { ...(r.discordo || {}) }, observacao: r.observacao || "" } : { decisoes: {}, discordo: {}, observacao: "" });
+    }
+    return st.rascunho[pid];
+  }
+
+  function statusDe(p) {
+    if (p.status === "registrada") return ["registrada", "ok"];
+    if (st.respostas[p.pid]) return ["enviada", "warn"];
+    return ["aberta", "plain"];
+  }
+
+  function renderNivel() {
+    const box = $("nivel"); box.replaceChildren();
+    const e = st.estado;
+    if (!e) { box.append(el("div", { class: "nivel-linha" }, el("span", { class: "chip plain", text: "aprendizado ainda não publicado" }))); return; }
+    const linha = el("div", { class: "nivel-linha" },
+      el("span", { class: "chip" + (e.nivel === "decide" ? " ok" : ""), text: "nível: " + (NIVEL[e.nivel] || e.nivel) }),
+      el("span", { class: "meta mono", text: `${e.decisoes} decisões suas · ${e.aprovadas} aprovadas${e.automaticas ? ` · ${e.automaticas} escolhidas pelo JURIS` : ""}` }),
+      e.concordancia ? el("span", { class: "meta mono", text: `acerto do JURIS: ${e.concordancia.acertos} de ${e.concordancia.medidas}` }) : null);
+    box.append(linha);
+    const m = e.meta || { sugerir: 10, decidir: 30 };
+    const alvo = e.nivel === "aprendiz" ? m.sugerir : m.decidir;
+    const texto = e.nivel === "aprendiz" ? `Com ${m.sugerir} decisões suas o JURIS começa a recomendar.`
+      : e.nivel === "sugere" ? (e.pode_ligar ? "A régua foi cumprida. O JURIS só passa a decidir sozinho se você pedir ao GuiLex." : `Para poder decidir sozinho: ${e.faltas.join("; ")}.`)
+      : "O JURIS escolhe sozinho os precedentes mais seguros. Se discordar de alguma escolha, marque abaixo: duas discordâncias desligam a autonomia.";
+    const barra = el("div", { class: "barra" }, el("i", { style: `width:${Math.min(100, Math.round((e.decisoes / alvo) * 100))}%` }));
+    box.append(el("div", { class: "regua" }, el("span", { text: texto }), e.nivel === "decide" ? null : barra));
+    if (e.aprendeu && e.aprendeu.length) {
+      box.append(el("details", { class: "aprendeu" }, el("summary", { text: "O que o JURIS já aprendeu com você" }), el("ul", {}, e.aprendeu.map((t) => el("li", { text: t })))));
+    }
+  }
+
+  function renderNav() {
+    const nav = $("pesquisas"); nav.replaceChildren();
+    for (const p of st.pesquisas) {
+      const [s] = statusDe(p);
+      nav.append(el("button", { type: "button", "aria-pressed": String(p.pid === st.atual), onclick: () => { st.atual = p.pid; render(); } },
+        el("span", { class: "s", text: `${(p.modulo || "").toUpperCase()} · ${s}` }), el("span", { class: "t", text: p.tese })));
+    }
+  }
+
+  function botaoSeg(v, rotulo, atual, fn) { return el("button", { type: "button", "data-v": v, "aria-pressed": String(atual === v), onclick: fn }, rotulo); }
+
+  function cartao(p, op, rs, travada) {
+    const d = rs.decisoes[op.letra] || {};
+    const card = el("article", { class: "op", "data-d": op.auto ? (rs.discordo[op.letra] != null ? "recusado" : "aprovado") : d.d || "" });
+    const esperado = POLO_MOD[p.modulo];
+    const poloTag = op.polo_estimado === "incerto" ? "warn" : esperado && op.polo_estimado !== esperado ? "no" : "ok";
+    card.append(el("div", { class: "op-cab" },
+      el("div", { class: "letra", text: op.letra }),
+      el("div", { class: "ref", text: `${op.tribunal} ${op.classe} ${fmtNum(op.numero)}` }),
+      el("div", { class: "meta", text: [titulo(op.orgao), op.relator ? "Rel. " + titulo(op.relator) : null, "julgado " + br(op.julgamento), op.publicacao ? `${op.veiculo || "publicado"} ${br(op.publicacao)}` : null].filter(Boolean).join(" · ") })));
+    card.append(el("div", { class: "tags" },
+      el("span", { class: "chip " + poloTag, text: POLO[op.polo_estimado] || op.polo_estimado }),
+      esperado && op.polo_estimado !== "incerto" && op.polo_estimado !== esperado ? el("span", { class: "chip no", text: "joga contra o cliente" }) : null,
+      op.lpi && op.lpi.length ? el("span", { class: "chip plain", text: "LPI " + op.lpi.join(", ") }) : null,
+      el("span", { class: "chip plain", text: op.fonte === "stj-oficial" ? "STJ oficial" : op.fonte })));
+    if (op.auto) card.append(el("div", { class: "aviso ok", text: "Escolhido pelo JURIS sozinho. Se não concorda, marque “Discordo” e diga o motivo." }));
+    if (op.ja_decidido) card.append(el("div", { class: "rec" }, el("span", {}, el("strong", { text: `Você já ${op.ja_decidido.decisao === "aprovado" ? "aprovou" : "recusou"} este precedente` }), ` em ${br(op.ja_decidido.data)}${op.ja_decidido.motivo ? " (" + op.ja_decidido.motivo + ")" : ""}.`)));
+    if (op.p != null && !op.auto) {
+      card.append(el("div", { class: "rec" },
+        el("span", {}, el("strong", { text: op.p >= 0.5 ? `O JURIS recomenda (${pct(op.p)})` : `O JURIS não recomenda (${pct(op.p)})` })),
+        (op.porque || []).map((t) => el("span", { text: t }))));
+    }
+    const chave = p.pid + "|" + op.letra, aberta = !!st.abertas[chave];
+    card.append(el("p", { class: "ementa" + (aberta ? "" : " curta"), text: op.ementa }));
+    card.append(el("div", { class: "links" },
+      el("button", { type: "button", class: "linkbtn", onclick: () => { st.abertas[chave] = !aberta; render(); } }, aberta ? "recolher ementa" : "ler ementa inteira"),
+      op.url ? el("a", { href: op.url, target: "_blank", rel: "noopener" }, op.fonte === "stj-oficial" ? "abrir o processo no STJ" : "abrir a fonte") : null));
+
+    if (travada) return card;
+    const mudar = (fn) => { fn(); gravarRascunho(p.pid); render(); };
+    const decide = el("div", { class: "decide" });
+    if (op.auto) {
+      const disc = rs.discordo[op.letra];
+      decide.append(el("div", { class: "seg" }, botaoSeg("discordo", "Discordo", disc != null ? "discordo" : null, () => mudar(() => { if (disc != null) delete rs.discordo[op.letra]; else rs.discordo[op.letra] = ""; }))));
+      if (disc != null) decide.append(el("div", { class: "motivos" }, el("span", { class: "q", text: "Por quê?" }),
+        MOTIVOS.map(([k, r]) => el("button", { type: "button", "aria-pressed": String(disc === k), onclick: () => mudar(() => { rs.discordo[op.letra] = k; }) }, r))));
+    } else {
+      decide.append(el("div", { class: "seg" },
+        botaoSeg("aprovado", "Aprovo", d.d, () => mudar(() => { rs.decisoes[op.letra] = d.d === "aprovado" ? undefined : { d: "aprovado", polo: op.polo_estimado === "incerto" ? d.polo || null : null }; if (!rs.decisoes[op.letra]) delete rs.decisoes[op.letra]; })),
+        botaoSeg("recusado", "Recuso", d.d, () => mudar(() => { rs.decisoes[op.letra] = d.d === "recusado" ? undefined : { d: "recusado", motivo: d.motivo || null }; if (!rs.decisoes[op.letra]) delete rs.decisoes[op.letra]; }))));
+      if (d.d === "recusado") decide.append(el("div", { class: "motivos" }, el("span", { class: "q", text: "Motivo (é o que ensina o JURIS)" }),
+        MOTIVOS.map(([k, r]) => el("button", { type: "button", "aria-pressed": String(d.motivo === k), onclick: () => mudar(() => { rs.decisoes[op.letra] = { d: "recusado", motivo: k }; }) }, r))));
+      if (d.d === "aprovado" && op.polo_estimado === "incerto") decide.append(el("div", { class: "motivos polo" }, el("span", { class: "q", text: "O JURIS não soube dizer o lado desta tese. Ela favorece:" }),
+        [["convivencia", "Convivência das marcas"], ["protecao", "Proteção do titular"]].map(([k, r]) => el("button", { type: "button", "aria-pressed": String(d.polo === k), onclick: () => mudar(() => { rs.decisoes[op.letra] = { d: "aprovado", polo: k }; }) }, r))));
+    }
+    card.append(decide);
+    return card;
+  }
+
+  function faltaAlgo(p, rs) {
+    for (const op of p.opcoes) {
+      const d = rs.decisoes[op.letra];
+      if (d && d.d === "recusado" && !d.motivo) return `Falta o motivo da recusa da opção ${op.letra}.`;
+      if (d && d.d === "aprovado" && op.polo_estimado === "incerto" && !d.polo) return `Diga de que lado fica a opção ${op.letra}.`;
+      if (op.auto && rs.discordo[op.letra] === "") return `Falta o motivo da discordância da opção ${op.letra}.`;
+    }
+    return null;
+  }
+
+  function renderPrincipal() {
+    const main = $("principal"); main.replaceChildren();
+    const rod = $("rodape");
+    if (!st.db) { rod.hidden = true; main.append(el("div", { class: "vazio", text: "Este painel precisa ser aberto pelo claude.ai para mostrar as pesquisas." })); return; }
+    const p = st.pesquisas.find((x) => x.pid === st.atual);
+    if (!p) { rod.hidden = true; main.append(el("div", { class: "vazio", text: "Nenhuma pesquisa esperando decisão. Quando o GuiLex pesquisar precedentes para uma peça, ela aparece aqui." })); return; }
+    const rs = rascunhoDe(p.pid);
+    const resp = st.respostas[p.pid];
+    const travada = p.status === "registrada" || st.podeEditar === false;
+    const sec = el("section", { class: "tese" },
+      el("div", { class: "rotulo" }, el("span", { text: MODULOS[p.modulo] || p.modulo }), el("span", { text: "·" }), el("span", { class: "mono", text: p.caso }),
+        POLO_MOD[p.modulo] ? el("span", { class: "chip plain", text: "lado do cliente: " + POLO[POLO_MOD[p.modulo]] }) : null),
+      el("blockquote", { text: p.tese }));
+    main.append(sec);
+    if (p.status === "registrada") main.append(el("div", { class: "aviso ok", text: "Decisão registrada pelo GuiLex. Os aprovados já estão no acervo e o JURIS aprendeu com as recusas." }));
+    else if (resp) main.append(el("div", { class: "aviso warn", text: `Decisão enviada em ${new Date(resp.enviado_em).toLocaleString("pt-BR")}. O GuiLex registra na próxima vez que rodar. Até lá dá para mudar e enviar de novo.` }));
+    else if (st.podeEditar === false) main.append(el("div", { class: "aviso warn", text: "Você pode ler, mas só quem tem acesso de Editor a esta página decide aqui." }));
+    if (p.nivel === "aprendiz") main.append(el("div", { class: "aviso", text: "O JURIS ainda está aprendendo: as opções vêm sem recomendação. Cada motivo de recusa que você marcar ensina o critério." }));
+    main.append(el("div", { class: "opcoes" }, p.opcoes.map((op) => cartao(p, op, rs, travada))));
+
+    rod.hidden = travada;
+    if (!travada) {
+      const n = Object.keys(rs.decisoes).length, total = p.opcoes.filter((o) => !o.auto).length;
+      const falta = faltaAlgo(p, rs);
+      $("contagem").textContent = st.erro || falta || `${n} de ${total} decididas · as não marcadas contam como “não escolhidas”`;
+      $("contagem").style.color = st.erro || falta ? "var(--no)" : "";
+      const nada = n === 0 && !Object.keys(rs.discordo).length;
+      $("enviar").disabled = st.enviando || !!falta || nada;
+      $("enviar").textContent = st.enviando ? "Enviando…" : resp ? "Enviar de novo" : "Enviar decisão";
+      if (document.activeElement !== $("obs")) $("obs").value = rs.observacao || "";
+    }
+  }
+
+  function render() {
+    if (!st.atual || !st.pesquisas.some((p) => p.pid === st.atual)) {
+      const aberta = st.pesquisas.find((p) => statusDe(p)[0] !== "registrada");
+      st.atual = (aberta || st.pesquisas[0] || {}).pid || null;
+    }
+    renderNivel(); renderNav(); renderPrincipal();
+  }
+
+  $("obs").addEventListener("input", () => { if (!st.atual) return; rascunhoDe(st.atual).observacao = $("obs").value; gravarRascunho(st.atual); });
+  $("enviar").addEventListener("click", async () => {
+    const p = st.pesquisas.find((x) => x.pid === st.atual); if (!p || !st.db) return;
+    const rs = rascunhoDe(p.pid);
+    st.enviando = true; st.erro = null; render();
+    try {
+      await st.db.doc("respostas/" + p.pid).set({ pid: p.pid, por: st.meuId, enviado_em: new Date().toISOString(), decisoes: rs.decisoes, discordo: rs.discordo, observacao: rs.observacao || "" });
+      try { localStorage.removeItem("juris-rascunho-" + p.pid); } catch {}
+    } catch (e) {
+      st.erro = e && e.code === "invalid_argument" ? "Sem permissão para decidir nesta página (é preciso acesso de Editor)." : "Não foi possível enviar agora. Tente de novo em instantes.";
+      if (e && e.code === "invalid_argument") st.podeEditar = false;
+    }
+    st.enviando = false; render();
+  });
+
+  async function iniciar() {
+    render();
+    const usar = (n) => (window.claude && window.claude.use ? window.claude.use(n) : Promise.resolve(null));
+    const [db, user] = await Promise.all([usar("db"), usar("user")]);
+    st.db = db; st.user = user;
+    if (user) {
+      const me = await user.me();
+      st.meuId = me.id; st.podeEditar = await user.canEdit();
+      $("quem").textContent = me.name ? `Decidindo como ${me.name}` : "";
+    }
+    if (!db) { render(); return; }
+    db.collection("pesquisas").onSnapshot((snap) => {
+      st.pesquisas = snap.docs.map((d) => d.data()).filter((x) => x && x.pid).sort((a, b) => (statusDe(a)[0] === "registrada") - (statusDe(b)[0] === "registrada") || String(b.criado_em).localeCompare(String(a.criado_em)));
+      render();
+    }, () => render());
+    db.collection("respostas").onSnapshot((snap) => {
+      st.respostas = {}; for (const d of snap.docs) st.respostas[d.id] = d.data();
+      render();
+    }, () => render());
+    db.doc("painel/estado").onSnapshot((snap) => { st.estado = snap.exists ? snap.data() : null; render(); }, () => render());
+  }
+  iniciar();
+})();
+</script>
