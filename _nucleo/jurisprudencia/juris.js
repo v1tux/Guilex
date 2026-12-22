@@ -24,7 +24,8 @@ const HOJE = () => new Date().toISOString().slice(0, 10);
 // Polo esperado por modulo. "convivencia" = defende que as marcas podem coexistir
 // (quem esta sendo atacado); "protecao" = defende a exclusividade do titular.
 // Notfy tem os dois lados (notificacao x contranotificacao): so avisa, nao trava.
-const POLO_DO_MODULO = { manis: "convivencia", rex: "convivencia", cump: "convivencia", opus: "protecao", nullus: "protecao", notfy: null };
+// Viability pesa os dois lados (risco do cliente e chance de convivência): só avisa, não trava.
+const POLO_DO_MODULO = { manis: "convivencia", rex: "convivencia", cump: "convivencia", opus: "protecao", nullus: "protecao", notfy: null, viability: null };
 const MODULOS = Object.keys(POLO_DO_MODULO);
 // RéX: o INPI se convence pelas proprias decisoes (memoria do modulo). Judicial fica fora.
 const TIPOS_VEDADOS = { rex: ["judicial"] };

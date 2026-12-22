@@ -38,6 +38,12 @@ ensina o JURIS, que só passa a decidir sozinho quando Guilherme ligar a autonom
 Todo precedente citado sai do acervo via `J.ementa()/J.nota()` no build; o motor recusa
 o que não foi aprovado, fonte divergente, judicial no RéX e polo contrário ao módulo.
 
+### Módulo VIABILITY (relatório de viabilidade, em teste de produção)
+`/viability` + `VIABILITY - VIABILIDADE/` (Prompt.md, modelos BASEL e PRINCIPIUM,
+`lib_viabilidade.js`: texto em Tahoma 12 como nos modelos, timbre 2027). Busca de
+anterioridades antes do depósito e relatório ao cliente com escala de risco. Prompt de
+Guilherme (14/10/2026); assinatura sempre pelo escritorio.json e jurisprudência só pelo JURIS.
+
 Quando Guilherme descrever um caso sem indicar o módulo, **identifique o tipo de peça
 e confirme em uma frase** antes de iniciar ("Isso é uma manifestação à oposição — vou
 seguir pelo MANIS, ok?"). Em dúvida entre dois módulos (ex.: oposição × PAN depende de o

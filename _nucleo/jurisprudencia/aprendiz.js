@@ -39,7 +39,7 @@ function decisoes() {
 }
 function registrar(d) { fs.appendFileSync(ARQ_DEC, JSON.stringify(d) + "\n", "utf-8"); }
 
-const POLO_DO_MODULO = { manis: "convivencia", rex: "convivencia", cump: "convivencia", opus: "protecao", nullus: "protecao", notfy: null };
+const POLO_DO_MODULO = { manis: "convivencia", rex: "convivencia", cump: "convivencia", opus: "protecao", nullus: "protecao", notfy: null, viability: null };
 
 // Traços que Guilherme provavelmente pesa. Novos traços podem entrar aqui sem migrar nada:
 // o modelo é recalculado do zero a partir do decisoes.jsonl a cada uso.
