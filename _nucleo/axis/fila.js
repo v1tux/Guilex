@@ -111,6 +111,21 @@ function lerPedido(pasta) {
   return JSON.parse(fs.readFileSync(arquivo, "utf8"));
 }
 
+function json(corpo) {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corpo) };
+}
+
+// O link já traz a própria autorização: a chave do Axis nunca vai junto.
+async function subir(envio, arquivo) {
+  let r;
+  try {
+    r = await fetch(envio.url, { method: "PUT", headers: { "Content-Type": envio.mime, "x-upsert": "false" }, body: fs.readFileSync(arquivo) });
+  } catch (e) {
+    sair(`Não consegui enviar "${envio.nome}" (${e.message}).`);
+  }
+  if (!r.ok) sair(`O envio de "${envio.nome}" falhou (${r.status}).`);
+}
+
 // `paraValidar`: a peça está escrita e vai para a coluna "Para validar" do quadro da Têmis, antes do sim.
 async function entregar(pasta, paraValidar) {
   const pedido = lerPedido(pasta);
@@ -122,17 +137,16 @@ async function entregar(pasta, paraValidar) {
   const resumoArq = path.join(dirEntrega, "resumo_para_conferir.md");
   const resumo = fs.existsSync(resumoArq) ? fs.readFileSync(resumoArq, "utf8") : "";
 
-  const form = new FormData();
-  form.append("resumo", resumo);
-  if (paraValidar) form.append("etapa", "para_validar");
-  for (const nome of arquivos) {
-    const bytes = fs.readFileSync(path.join(dirEntrega, nome));
-    const tipo = nome.toLowerCase().endsWith(".pdf")
-      ? "application/pdf"
-      : "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-    form.append("arquivos", new Blob([bytes], { type: tipo }), nome);
-  }
-  const r = await chamar(`/api/guilex/pedidos/${pedido.id}/entrega`, { method: "POST", body: form });
+  // OS ARQUIVOS SOBEM DIRETO NO ARMAZENAMENTO (22/12/2026). Mandados juntos pelo Axis, um Word e um PDF de
+  // 4 MB paravam em erro 413: o servidor recusa corpo acima de 4,5 MB. O Axis dá um link por arquivo, o
+  // envio vai por ele, e a entrega leva só os nomes. Não precisa comprimir imagem nenhuma.
+  const lista = arquivos.map((nome) => ({ nome, bytes: fs.statSync(path.join(dirEntrega, nome)).size }));
+  const { envios } = await chamar(`/api/guilex/pedidos/${pedido.id}/preparar`, json({ arquivos: lista }));
+  await Promise.all(envios.map((e, i) => subir(e, path.join(dirEntrega, arquivos[i]))));
+  const r = await chamar(
+    `/api/guilex/pedidos/${pedido.id}/entrega`,
+    json({ resumo, etapa: paraValidar ? "para_validar" : "validada", arquivos: envios.map((e) => ({ nome: e.nome, chave: e.chave })) }),
+  );
   console.log(
     paraValidar
       ? `PARA_VALIDAR: ${r.arquivos.join(", ")}. A peça está no quadro da Têmis, esperando a aprovação.`
