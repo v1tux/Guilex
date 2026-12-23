@@ -7,7 +7,8 @@
 // Uso:
 //   node _nucleo/axis/fila.js abrir <id-do-pedido>   (o pedido colado na conversa)
 //   node _nucleo/axis/fila.js pegar                  (o mais antigo esperando)
-//   node _nucleo/axis/fila.js entregar <pasta-do-caso>
+//   node _nucleo/axis/fila.js escrita <pasta-do-caso>
+//   node _nucleo/axis/fila.js entregar <pasta-do-caso> "<nome de quem aprovou>" "<o que a pessoa respondeu>"
 //   node _nucleo/axis/fila.js falhou <pasta-do-caso> "motivo"
 //
 // A CHAVE nunca entra no repositório nem no chat. Ela vem da variável AXIS_GUILEX_TOKEN ou do arquivo
@@ -127,7 +128,9 @@ async function subir(envio, arquivo) {
 }
 
 // `paraValidar`: a peça está escrita e vai para a coluna "Para validar" do quadro da Têmis, antes do sim.
-async function entregar(pasta, paraValidar) {
+async function entregar(pasta, paraValidar, aprovadoPor, resposta) {
+  // Aprovação tem nome (23/12/2026). Sem ele a peça continua em "Para validar", e o Axis recusa do mesmo jeito.
+  if (!paraValidar && (!aprovadoPor?.trim() || !resposta?.trim())) sair("Diga quem aprovou e o que a pessoa respondeu: entregar <pasta> \"Nome\" \"resposta\".");
   const pedido = lerPedido(pasta);
   const dirEntrega = path.join(path.resolve(pasta), "entrega");
   const arquivos = fs.existsSync(dirEntrega)
@@ -145,12 +148,12 @@ async function entregar(pasta, paraValidar) {
   await Promise.all(envios.map((e, i) => subir(e, path.join(dirEntrega, arquivos[i]))));
   const r = await chamar(
     `/api/guilex/pedidos/${pedido.id}/entrega`,
-    json({ resumo, etapa: paraValidar ? "para_validar" : "validada", arquivos: envios.map((e) => ({ nome: e.nome, chave: e.chave })) }),
+    json({ resumo, etapa: paraValidar ? "para_validar" : "validada", aprovado_por: aprovadoPor, resposta, arquivos: envios.map((e) => ({ nome: e.nome, chave: e.chave })) }),
   );
   console.log(
     paraValidar
       ? `PARA_VALIDAR: ${r.arquivos.join(", ")}. A peça está no quadro da Têmis, esperando a aprovação.`
-      : `ENTREGUE: ${r.arquivos.join(", ")}. A peça está na Têmis como "aprovada".`,
+      : `ENTREGUE: ${r.arquivos.join(", ")}. A peça está na Têmis como "aprovada", com o nome de ${aprovadoPor.trim()}.`,
   );
 }
 
@@ -164,7 +167,7 @@ async function falhou(pasta, motivo) {
   console.log("DEVOLVIDO_A_FILA: o pedido voltou para a fila do Axis, com o motivo anotado.");
 }
 
-const [, , comando, a, b] = process.argv;
-const acoes = { abrir: () => abrir(a), pegar: () => pegar(), escrita: () => entregar(a, true), entregar: () => entregar(a, false), falhou: () => falhou(a, b) };
-if (!acoes[comando]) sair("Use: abrir <id> | pegar | escrita <pasta> | entregar <pasta> | falhou <pasta> \"motivo\"");
+const [, , comando, a, b, c] = process.argv;
+const acoes = { abrir: () => abrir(a), pegar: () => pegar(), escrita: () => entregar(a, true), entregar: () => entregar(a, false, b, c), falhou: () => falhou(a, b) };
+if (!acoes[comando]) sair("Use: abrir <id> | pegar | escrita <pasta> | entregar <pasta> \"Nome\" \"resposta\" | falhou <pasta> \"motivo\"");
 acoes[comando]().catch((e) => sair(e.message));
