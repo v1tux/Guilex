@@ -41,8 +41,13 @@ pega o pedido, escreve a peça pelo fluxo padrão do `CLAUDE.md`, pede a valida�
    - Só um sim claro ("sim", "está de acordo", "pode mandar") vale. Correção não é sim: ajuste, rode o
      passo 6 de novo e pergunte outra vez.
    - Alguém pode pedir um ajuste pelo quadro da Têmis: a pessoa cola o texto aqui, e vale o mesmo.
-8. **Entregar.** Com o sim, rode `node _nucleo/axis/fila.js entregar "<pasta do caso>"`. A peça vai para
-   "Aprovada" na Têmis, e é dali que a próxima parte (cadastro no INPI e GRU) vai começar.
+8. **Entregar.** Com o sim, pergunte **"Qual é o seu nome, para eu registrar quem aprovou?"** e rode
+   `node _nucleo/axis/fila.js entregar "<pasta do caso>" "<nome>" "<a resposta, com as palavras da pessoa>"`.
+   A peça vai para "Aprovada" na Têmis com o nome, e é dali que o cadastro no INPI e a GRU vão começar.
+   - O nome é o que a pessoa disse nesta conversa. Nunca deduza pelo computador, pelo e-mail, pelo pedido
+     ou por conversa anterior, e nunca invente a resposta.
+   - Só administrador do Axis aprova. Se o Axis recusar o nome, a peça continua em "Para validar": diga
+     isso e peça para um administrador aprovar no quadro da Têmis.
    - Se a resposta disser que o pedido já está "Aprovada", alguém aprovou pelo quadro. Diga isso e pare:
      não há nada a reenviar.
 
@@ -54,7 +59,7 @@ com o motivo anotado, e pode ser aberto de novo, nesta conversa ou em outra.
 
 ## O que este comando nunca faz
 
-- Rodar `entregar` sem o sim de quem está na conversa (o `escrita` só avisa que a peça está pronta para ler).
+- Rodar `entregar` sem o sim e sem o nome de quem está na conversa (o `escrita` só avisa que a peça está pronta para ler).
 - Protocolar no INPI, assinar, emitir GRU ou mandar qualquer coisa a cliente.
 - Pedir, guardar ou repetir a chave do Axis ou qualquer senha.
 - Abrir mais de um pedido por vez: termine (ou devolva) um antes de abrir o próximo.
